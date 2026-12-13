@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import type { OrderStatus, PaymentStatus } from '@prisma/client'
 import { OrderStoryTracker } from '@/components/store/order-story-tracker'
+import { getBlueExpressTrackingUrl, isBlueExpressCourier } from '@/lib/shipping/blue-express'
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Pendiente',
@@ -47,6 +48,9 @@ export interface OrderWithItems {
   createdAt: string
   addressSnapshot: unknown
   discountAmount?: number | null
+  shippingFee?: number | null
+  shippingService?: string | null
+  shippingStatus?: string | null
   courier?: string | null
   trackingNumber?: string | null
   paidAt?: string | null
@@ -84,7 +88,10 @@ export function OrdersList({
           0,
         )
         const discountAmount = Number(order.discountAmount ?? 0)
-        const shippingFee = Math.max(0, Number(order.amount) + discountAmount - itemsSubtotal)
+        const shippingFee =
+          order.shippingFee !== null && order.shippingFee !== undefined
+            ? Number(order.shippingFee)
+            : Math.max(0, Number(order.amount) + discountAmount - itemsSubtotal)
 
         return (
           <div key={order.id} className="ui-card overflow-hidden rounded-lg">
@@ -264,13 +271,29 @@ export function OrdersList({
                         {order.courier && (
                           <div>
                             <span className="text-[var(--color-text-secondary)]">Courier:</span>
-                            <p>{order.courier}</p>
+                            <p>
+                              {order.courier}
+                              {order.shippingService ? ` (${order.shippingService})` : ''}
+                            </p>
                           </div>
                         )}
                         {order.trackingNumber && (
                           <div>
                             <span className="text-[var(--color-text-secondary)]">Seguimiento:</span>
-                            <p>{order.trackingNumber}</p>
+                            {isBlueExpressCourier(order.courier) ? (
+                              <p>
+                                <a
+                                  href={getBlueExpressTrackingUrl(order.trackingNumber)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-medium underline underline-offset-4 hover:opacity-80"
+                                >
+                                  {order.trackingNumber} — Seguir en Blue Express
+                                </a>
+                              </p>
+                            ) : (
+                              <p>{order.trackingNumber}</p>
+                            )}
                           </div>
                         )}
                       </div>

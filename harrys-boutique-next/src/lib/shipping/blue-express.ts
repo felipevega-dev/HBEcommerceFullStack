@@ -160,6 +160,12 @@ export function buildParcelMetrics(
   }
 }
 
+export function isBlueExpressCourier(courier: string | null | undefined): boolean {
+  if (!courier) return false
+  const normalized = courier.trim().toLowerCase().replace(/\s+/g, '')
+  return normalized.includes('bluexpress') || normalized.includes('blueexpress')
+}
+
 export function getBlueExpressTrackingUrl(trackingNumber: string): string {
   return `https://www.blue.cl/seguimiento/?n_seguimiento=${encodeURIComponent(trackingNumber.trim())}`
 }

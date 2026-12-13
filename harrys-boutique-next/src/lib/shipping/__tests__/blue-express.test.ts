@@ -4,6 +4,7 @@ import {
   getBlueExpressConfig,
   getBlueExpressTrackingUrl,
   isBlueExpressConfigured,
+  isBlueExpressCourier,
 } from '../blue-express'
 
 const ENV_KEYS = [
@@ -65,5 +66,12 @@ describe('Blue Express shipping foundation', () => {
     expect(getBlueExpressTrackingUrl(' 123456789 ')).toBe(
       'https://www.blue.cl/seguimiento/?n_seguimiento=123456789',
     )
+  })
+
+  it('matches Blue Express courier names regardless of spacing or casing', () => {
+    expect(isBlueExpressCourier('Blue Express')).toBe(true)
+    expect(isBlueExpressCourier('bluexpress')).toBe(true)
+    expect(isBlueExpressCourier('Starken')).toBe(false)
+    expect(isBlueExpressCourier(null)).toBe(false)
   })
 })

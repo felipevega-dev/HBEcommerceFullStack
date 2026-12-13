@@ -1,5 +1,29 @@
 # WORK_LOG.md
 
+## 2026-12-13 - Fase 2 Blue Express: dimensiones en API de productos, cotizador y seguimiento en pedidos
+
+- Rama usada: `feature/security-perf-blueexpress-prep`.
+- Objetivo: habilitar captura de peso/dimensiones desde la API de productos, exponer el endpoint base de cotización de envíos y mostrar seguimiento directo de Blue Express al cliente.
+- Archivos modificados:
+  - `harrys-boutique-next/src/app/api/products/route.ts`
+  - `harrys-boutique-next/src/app/api/products/[id]/route.ts`
+  - `harrys-boutique-next/src/app/api/shipping/quote/route.ts`
+  - `harrys-boutique-next/src/app/api/shipping/quote/__tests__/route.test.ts`
+  - `harrys-boutique-next/src/lib/shipping/blue-express.ts`
+  - `harrys-boutique-next/src/lib/shipping/__tests__/blue-express.test.ts`
+  - `harrys-boutique-next/src/components/store/orders-list.tsx`
+- Cambios realizados:
+  - Agregados `weightGrams`, `lengthCm`, `widthCm` y `heightCm` (opcionales/nullable) a las validaciones Zod de creación y actualización de productos.
+  - Creado `POST /api/shipping/quote` con rate limiting, cálculo de peso físico/volumétrico (`buildParcelMetrics`) y fallback a las tarifas configuradas de la tienda mientras se habilitan credenciales API de Blue Express.
+  - Agregado helper `isBlueExpressCourier` y enlace directo de seguimiento a Blue Express en `OrdersList`, además de preferir `order.shippingFee` persistido sobre el cálculo derivado.
+- Validaciones ejecutadas:
+  - `npm run type-check`: OK.
+  - `npm run lint`: OK.
+  - `npm run test`: OK (42 archivos, 440 tests pasando).
+- Pendientes:
+  - Conectar la llamada real a la API de Blue Express dentro de `POST /api/shipping/quote` y la emisión de etiquetas en `/admin/orders` una vez recibidas las credenciales empresa y tabla de comunas.
+  - Agregar inputs de peso/dimensiones en el formulario de edición/wizard de productos en `/admin/products` si se quiere editarlos desde UI.
+
 ## 2026-12-13 - Hardening de seguridad, ISR en producto y base para Blue Express empresa
 
 - Rama usada: `feature/security-perf-blueexpress-prep` (creada desde `release/ml-sync-guest-checkout`).

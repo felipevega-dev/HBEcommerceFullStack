@@ -40,6 +40,10 @@ const createProductSchema = z.object({
   bestSeller: z.boolean().optional(),
   active: z.boolean().optional(),
   stock: z.number().int().min(0).optional(),
+  weightGrams: z.number().int().positive().max(100_000).nullable().optional(),
+  lengthCm: z.number().positive().max(300).nullable().optional(),
+  widthCm: z.number().positive().max(300).nullable().optional(),
+  heightCm: z.number().positive().max(300).nullable().optional(),
 })
 
 export async function GET(req: NextRequest) {
