@@ -276,6 +276,7 @@ export async function POST(req: NextRequest) {
           customerEmail: address.email.trim().toLowerCase(),
           customerName: `${address.firstname} ${address.lastname ?? ''}`.trim(),
           amount: totals.total,
+          shippingFee: totals.shippingFee,
           addressSnapshot: address,
           paymentMethod,
           paymentStatus: 'PENDING',

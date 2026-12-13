@@ -16,6 +16,7 @@
 - Guest checkout: apply migration `20261018140000_guest_checkout` before deploying the branch; optionally set `GUEST_ORDER_SECRET`.
 
 - Mercado Libre sync: register the app (redirect URI `https://<domain>/api/admin/mercadolibre/callback`), set `MERCADOLIBRE_CLIENT_ID`, `MERCADOLIBRE_CLIENT_SECRET` and `CRON_SECRET`, apply migration `20261018120000_add_mercado_libre_sync`, then connect the seller account from `/admin/settings`.
+- Blue Express prep: apply migration `20261213200000_add_shipping_blue_express_fields` before deploying so orders persist `shippingFee` and products support weight/dimensions.
 
 ## Release Gate
 

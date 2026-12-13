@@ -162,6 +162,10 @@ model Product {
   bestSeller            Boolean                   @default(false)
   active                Boolean                   @default(true)
   stock                 Int                       @default(0)
+  weightGrams           Int?
+  lengthCm              Decimal?                  @db.Decimal(6, 2)
+  widthCm               Decimal?                  @db.Decimal(6, 2)
+  heightCm              Decimal?                  @db.Decimal(6, 2)
   ratingAverage         Float                     @default(0)
   ratingCount           Int                       @default(0)
   createdAt             DateTime                  @default(now())
@@ -314,6 +318,11 @@ model Order {
   internalNotes             String        @default("") @db.Text
   courier                   String?
   trackingNumber            String?
+  shippingFee               Decimal?      @db.Decimal(10, 2)
+  shippingService           String?
+  shippingProviderOrderId   String?
+  shippingLabelUrl          String?
+  shippingStatus            String?
   shippedAt                 DateTime?
   deliveredAt               DateTime?
   cancelReason              String?
@@ -333,6 +342,7 @@ model Order {
   @@index([payment, createdAt(sort: Desc)])
   @@index([paymentStatus, createdAt(sort: Desc)])
   @@index([stockReservationExpiresAt])
+  @@index([shippingProviderOrderId])
   @@map("orders")
 }
 

@@ -1,5 +1,45 @@
 # WORK_LOG.md
 
+## 2026-12-13 - Hardening de seguridad, ISR en producto y base para Blue Express empresa
+
+- Rama usada: `feature/security-perf-blueexpress-prep` (creada desde `release/ml-sync-guest-checkout`).
+- Objetivo: cerrar vulnerabilidades críticas/altas de dependencias de producción, proteger el login contra fuerza bruta, activar caché ISR en fichas de producto y dejar lista la base de esquema y lógica de envío para integrar Blue Express (cuenta empresa).
+- Archivos modificados:
+  - `harrys-boutique-next/package-lock.json`
+  - `harrys-boutique-next/Dockerfile`
+  - `harrys-boutique-next/prisma/schema.prisma`
+  - `harrys-boutique-next/prisma/migrations/20261213200000_add_shipping_blue_express_fields/migration.sql`
+  - `harrys-boutique-next/src/app/api/auth/[...nextauth]/route.ts`
+  - `harrys-boutique-next/src/app/api/auth/__tests__/nextauth-route.test.ts`
+  - `harrys-boutique-next/src/app/(store)/product/[id]/page.tsx`
+  - `harrys-boutique-next/src/app/(store)/about/page.tsx`
+  - `harrys-boutique-next/src/app/api/orders/route.ts`
+  - `harrys-boutique-next/src/lib/shipping/blue-express.ts`
+  - `harrys-boutique-next/src/lib/shipping/__tests__/blue-express.test.ts`
+  - `harrys-boutique-next/.env.production.example`
+  - `harrys-boutique-next/PRODUCTION_CHECKLIST.md`
+- Cambios realizados:
+  - Ejecutado `npm audit fix` no disruptivo: las vulnerabilidades de producción bajaron de 36 (4 críticas, 13 altas) a 12 (0 críticas, 5 altas), parcheando `@auth/core`, `next` (16.5.1), `sharp`, `undici`, `postcss` y `@sentry/nextjs`.
+  - Actualizado `Dockerfile` de `node:20-alpine` a `node:22-alpine`.
+  - Agregado rate limiting (`10` intentos / `15 min` por IP) en `POST /api/auth/callback/credentials` con tests unitarios.
+  - Activado ISR (`revalidate = 300`) en `/product/[id]` y fallback resiliente en `/about` si la BD no responde durante prerender.
+  - Agregados campos de dimensiones/peso en `Product` y campos de despacho (`shippingFee`, `shippingService`, `shippingProviderOrderId`, `shippingLabelUrl`, `shippingStatus`) en `Order` + migración SQL y persistencia de `shippingFee` al crear órdenes.
+  - Creado módulo base `src/lib/shipping/blue-express.ts` (peso físico/volumétrico, detección de credenciales empresa y URL de tracking) con tests unitarios.
+- Validaciones ejecutadas:
+  - `npx prisma generate`: OK.
+  - `npm run type-check`: OK.
+  - `npm run lint`: OK.
+  - `npm run test`: OK (41 archivos, 436 tests pasando).
+  - `npm audit --omit=dev`: 0 críticas, 5 altas (remanentes requieren breaking changes en `zod` v4 / `mercadopago` v3 o dependencias transitivas de build).
+  - `npm run build`: compilación y TypeScript OK; prerender de `/` falló por conectividad local a `db.ilsfxatbkzykejtdmfrx.supabase.co:5432` (BD remota inalcanzable desde este entorno).
+- Resultado: fase estable y verificada en código/tests; lista para aplicar migración en staging/producción.
+- Pendientes:
+  - Confirmar con Blue Express acceso API empresa, catálogo de comunas y credenciales para conectar cotizador (`/api/shipping/quote`) y emisión de etiquetas en admin.
+  - Planificar en una fase aparte la migración a `zod` v4 y `mercadopago` v3 para cerrar las vulnerabilidades altas restantes.
+  - Conectar `withSentryConfig` / `instrumentation.ts` si se activa Sentry en producción.
+- Riesgos detectados:
+  - Aplicar `20261213200000_add_shipping_blue_express_fields` con `npm run db:migrate:deploy` antes de desplegar esta rama.
+
 ## 2026-09-02 - Limpieza final: quitar sección "Guía Harry's" y tokenizar navbar
 
 - Rama usada: `feature/storefront-style-regularization`.
