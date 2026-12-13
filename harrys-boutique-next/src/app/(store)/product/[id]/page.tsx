@@ -13,6 +13,9 @@ interface Props {
   params: Promise<{ id: string }>
 }
 
+// Revalidated on a timer and on demand from the admin (see src/lib/cache.ts).
+export const revalidate = 300
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const product = await getProductByIdOrSlug(id)

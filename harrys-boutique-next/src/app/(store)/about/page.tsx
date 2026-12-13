@@ -13,11 +13,19 @@ export const metadata: Metadata = {
 export const revalidate = 300
 
 export default async function AboutPage() {
-  const setting = await prisma.settings.findUnique({
-    where: { key: ABOUT_CONTENT_SETTING_KEY },
-    select: { value: true },
-  })
-  const content = parseAboutContent(setting?.value)
+  let settingValue: string | undefined
+
+  try {
+    const setting = await prisma.settings.findUnique({
+      where: { key: ABOUT_CONTENT_SETTING_KEY },
+      select: { value: true },
+    })
+    settingValue = setting?.value
+  } catch (error) {
+    console.warn('[AboutPage] Using default about content:', error)
+  }
+
+  const content = parseAboutContent(settingValue)
 
   return <AboutPageClient content={content} />
 }
