@@ -1591,8 +1591,9 @@ build` compila y solo falla al prerenderizar la Home por `P2022` mientras
 - Validaciones: `npm run check` (444 tests), `npm run build`, las 22
   migraciones y el seed sobre un Postgres 16 vacío, y compra de invitado por
   transferencia en navegador hasta marcarla pagada en el admin.
-- Pendientes (manuales): la base de `.env` no resuelve en DNS y
-  `harrysboutique.vercel.app/api/health` responde 503; restaurar o recrear el
-  proyecto de Supabase, aplicar migraciones y recién entonces mergear.
+- Despliegue: el dueño restauró el proyecto de Supabase; se respaldó la base y
+  se aplicaron las 3 migraciones pendientes antes de publicar en `main`.
+- Pendientes (manuales): cargar los datos bancarios en el admin y confirmar
+  `CONTACT_EMAIL` y Resend en Vercel.
 - Riesgos: las transferencias reservan stock sin vencimiento; si no pagan, hay
   que cancelar el pedido en el admin para liberarlo.
