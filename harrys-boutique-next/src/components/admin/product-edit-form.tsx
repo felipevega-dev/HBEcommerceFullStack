@@ -46,7 +46,7 @@ function validationResults(data: ProductData): ValidationResult[] {
     validateStep3Pricing(data.price, data.hasDiscount, data.originalPrice),
     validateStep4Category(data.categoryId, data.subCategory),
     validateStep5SizesColors(data.sizes, data.colors),
-    validateStep6Options(data.stock, data),
+    validateStep6Options(data.stock, data, data),
   ]
 }
 
@@ -112,6 +112,10 @@ function buildPayload(data: ProductData, imageUrls: string[], variants: VariantD
     sizes: data.sizes,
     bestSeller: data.bestSeller,
     active: data.active,
+    weightGrams: data.weightGrams ?? null,
+    lengthCm: data.lengthCm ?? null,
+    widthCm: data.widthCm ?? null,
+    heightCm: data.heightCm ?? null,
     stock: variants.length ? activeVariantStock(variants) : data.stock,
   }
 }

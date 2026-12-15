@@ -146,7 +146,7 @@ export function Footer() {
               Compra protegida en Mercado Libre
             </span>
             <span className="rounded-full border border-[var(--color-stitch-line)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text-primary)]">
-              Compra directa mediante MercadoPago
+              Compra directa en nuestra tienda
             </span>
           </div>
         </div>

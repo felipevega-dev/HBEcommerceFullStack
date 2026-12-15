@@ -3,13 +3,18 @@ import { revalidateStoreContentPages } from '@/lib/cache'
 import { prisma } from '@/lib/prisma'
 import { handleApiError, protectMutation, requireAdminAuth } from '@/lib/api-utils'
 import { getSettingsMap } from '@/lib/commerce-settings'
-import { CONTENT_SETTING_KEYS, normalizeSettingsUpdate } from '@/lib/store-settings'
+import {
+  BANK_TRANSFER_DETAILS_KEY,
+  CONTENT_SETTING_KEYS,
+  normalizeSettingsUpdate,
+} from '@/lib/store-settings'
 import { getClientIp } from '@/lib/rate-limiter'
 
 export async function GET() {
   try {
-    const map = await getSettingsMap()
-    return NextResponse.json({ success: true, settings: map })
+    // This endpoint is public: the bank account is only shown to buyers on their order.
+    const { [BANK_TRANSFER_DETAILS_KEY]: _bankDetails, ...settings } = await getSettingsMap()
+    return NextResponse.json({ success: true, settings })
   } catch (e) {
     return handleApiError(e)
   }

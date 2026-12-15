@@ -2,7 +2,12 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { auth } from '@/auth'
 import { CheckoutPageClient } from '@/components/store/checkout-page-client'
-import { getPricingSettings, isCashOnDeliveryEnabled } from '@/lib/commerce-settings'
+import {
+  getBankTransferDetails,
+  getPricingSettings,
+  isCashOnDeliveryEnabled,
+} from '@/lib/commerce-settings'
+import { isMercadoPagoConfigured } from '@/lib/payment-methods'
 
 export const metadata: Metadata = {
   title: "Finalizar compra — Harry's Boutique",
@@ -12,10 +17,11 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function CheckoutPage() {
-  const [session, pricingSettings, codEnabled] = await Promise.all([
+  const [session, pricingSettings, codEnabled, transferDetails] = await Promise.all([
     auth(),
     getPricingSettings(),
     isCashOnDeliveryEnabled(),
+    getBankTransferDetails(),
   ])
 
   const viewer = session?.user ? { email: session.user.email, name: session.user.name } : null
@@ -26,6 +32,8 @@ export default async function CheckoutPage() {
         pricingSettings={pricingSettings}
         viewer={viewer}
         codEnabled={codEnabled}
+        transferEnabled={transferDetails !== null}
+        mercadoPagoEnabled={isMercadoPagoConfigured()}
       />
     </Suspense>
   )

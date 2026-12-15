@@ -8,6 +8,8 @@
 import type { ProductData, ValidationError, ValidationResult } from '../types'
 import { getMercadoLibreValidationError } from '@/lib/mercado-libre'
 
+type ParcelFields = Pick<ProductData, 'weightGrams' | 'lengthCm' | 'widthCm' | 'heightCm'>
+
 /**
  * Validates Step 1: Photo Upload
  *
@@ -238,6 +240,7 @@ export function validateStep5SizesColors(sizes: string[], colors: string[]): Val
 export function validateStep6Options(
   stock: number,
   mercadoLibre?: Pick<ProductData, 'mercadoLibreUrl' | 'mercadoLibreItemId' | 'mercadoLibreStatus'>,
+  parcel?: ParcelFields,
 ): ValidationResult {
   const errors: ValidationError[] = []
 
@@ -259,6 +262,23 @@ export function validateStep6Options(
     const mercadoLibreError = getMercadoLibreValidationError(mercadoLibre)
     if (mercadoLibreError) {
       errors.push({ field: 'mercadoLibreUrl', message: mercadoLibreError })
+    }
+  }
+
+  // Same limits as the products API.
+  const { weightGrams, lengthCm, widthCm, heightCm } = parcel ?? {}
+  if (
+    weightGrams != null &&
+    (!Number.isInteger(weightGrams) || weightGrams <= 0 || weightGrams > 100_000)
+  ) {
+    errors.push({
+      field: 'weightGrams',
+      message: 'El peso debe ser un número entero entre 1 y 100.000 gramos',
+    })
+  }
+  for (const [field, value] of Object.entries({ lengthCm, widthCm, heightCm })) {
+    if (value != null && !(value > 0 && value <= 300)) {
+      errors.push({ field, message: 'La medida debe ser mayor que 0 y hasta 300 cm' })
     }
   }
 
@@ -332,7 +352,7 @@ export function validateWizardStep(stepNumber: number, productData: ProductData)
     case 5:
       return validateStep5SizesColors(productData.sizes, productData.colors)
     case 6:
-      return validateStep6Options(productData.stock, productData)
+      return validateStep6Options(productData.stock, productData, productData)
     case 7:
       // Step 7 is review only, no validation needed
       return { valid: true, errors: [] }

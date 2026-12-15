@@ -11,6 +11,13 @@ interface Step6OptionsProps {
   errors?: Record<string, string>
 }
 
+const PARCEL_FIELDS = [
+  { field: 'weightGrams', label: 'Peso (g)', step: '1' },
+  { field: 'lengthCm', label: 'Largo (cm)', step: '0.1' },
+  { field: 'widthCm', label: 'Ancho (cm)', step: '0.1' },
+  { field: 'heightCm', label: 'Alto (cm)', step: '0.1' },
+] as const
+
 /**
  * Step 6: Final Options
  *
@@ -171,6 +178,43 @@ export function Step6Options({ productData, updateField, errors = {} }: Step6Opt
           </div>
         )}
       </div>
+
+      {/* Parcel measurements */}
+      <fieldset>
+        <legend className="text-sm font-medium text-gray-700">Paquete para envío (opcional)</legend>
+        <p className="mt-1 text-sm text-gray-500">
+          Peso y medidas del producto embalado, para cotizar con el courier.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {PARCEL_FIELDS.map(({ field, label, step }) => (
+            <div key={field}>
+              <label htmlFor={`product-${field}`} className="mb-1 block text-sm text-gray-700">
+                {label}
+              </label>
+              <input
+                type="number"
+                id={`product-${field}`}
+                value={productData[field] ?? ''}
+                onChange={(e) =>
+                  updateField(field, e.target.value === '' ? null : Number(e.target.value))
+                }
+                min="0"
+                step={step}
+                className={`w-full rounded-lg border px-4 py-2 transition-colors focus:border-transparent focus:ring-2 focus:ring-black ${
+                  errors[field] ? 'border-red-500' : 'border-gray-300'
+                }`}
+                aria-invalid={Boolean(errors[field])}
+                aria-describedby={errors[field] ? `product-${field}-error` : undefined}
+              />
+              {errors[field] && (
+                <p id={`product-${field}-error`} className="mt-1 text-sm text-red-600">
+                  {errors[field]}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </fieldset>
 
       {/* Best Seller Checkbox */}
       <div className="p-4 border border-gray-200 rounded-lg">

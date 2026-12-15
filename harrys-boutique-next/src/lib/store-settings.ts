@@ -2,7 +2,7 @@ import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from '@/lib/commerce'
 
 export type StoreSettingType = 'text' | 'textarea' | 'number' | 'email' | 'url' | 'boolean'
 
-export type StoreSettingGroup = 'store' | 'shipping' | 'contact' | 'integrations'
+export type StoreSettingGroup = 'store' | 'shipping' | 'payments' | 'contact' | 'integrations'
 
 export type StoreSettingDefinition = {
   key: string
@@ -18,9 +18,12 @@ export type StoreSettingDefinition = {
 export const STORE_SETTING_GROUP_LABELS: Record<StoreSettingGroup, string> = {
   store: 'Tienda',
   shipping: 'Envios',
+  payments: 'Pagos',
   contact: 'Contacto',
   integrations: 'Integraciones',
 }
+
+export const BANK_TRANSFER_DETAILS_KEY = 'bank_transfer_details'
 
 export const STORE_SETTING_DEFINITIONS = [
   {
@@ -123,7 +126,24 @@ export const STORE_SETTING_DEFINITIONS = [
     description: 'Activa o desactiva pago contra entrega en la tienda.',
     defaultValue: 'true',
     type: 'boolean',
-    group: 'integrations',
+    group: 'payments',
+  },
+  {
+    key: 'bank_transfer_enabled',
+    label: 'Transferencia bancaria',
+    description: 'Permite comprar pagando por transferencia. Requiere completar los datos.',
+    defaultValue: 'false',
+    type: 'boolean',
+    group: 'payments',
+  },
+  {
+    key: BANK_TRANSFER_DETAILS_KEY,
+    label: 'Datos para transferir',
+    description:
+      'Banco, tipo y numero de cuenta, titular, RUT y correo. Solo los ve quien hace un pedido.',
+    defaultValue: '',
+    type: 'textarea',
+    group: 'payments',
   },
 ] as const satisfies readonly StoreSettingDefinition[]
 

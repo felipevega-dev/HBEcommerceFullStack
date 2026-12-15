@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { prisma } from '@/lib/prisma'
 import { handleApiError } from '@/lib/api-utils'
-import { sendEmail } from '@/lib/email'
-import OrderConfirmation from '@/lib/email/templates/order-confirmation'
 import { CURRENCY_CODE } from '@/lib/commerce'
 import { toPaymentMinorUnits } from '@/lib/checkout'
-import { getOrderTrackingUrl } from '@/lib/guest-orders'
+import { sendNewOrderAlert, sendOrderConfirmationEmail } from '@/lib/order-emails'
 import {
   releaseCouponRedemption,
   releaseOrderStockReservation,
@@ -254,7 +252,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true, skipped: 'already_processed' })
     }
 
-    // Send confirmation email (non-blocking)
+    // An email failure must not make MercadoPago retry a processed payment.
     const orderWithDetails = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -263,39 +261,12 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    const recipientEmail = orderWithDetails?.user?.email ?? orderWithDetails?.customerEmail
-    const recipientName = orderWithDetails?.user?.name ?? orderWithDetails?.customerName ?? ''
-
-    if (orderWithDetails && recipientEmail) {
-      const total = Number(orderWithDetails.amount)
-      const subtotal = orderWithDetails.items.reduce(
-        (sum, item) => sum + Number(item.price) * item.quantity,
-        0,
-      )
-      const discountAmount = Number(orderWithDetails.discountAmount ?? 0)
-      const shippingFee = Math.max(0, total + discountAmount - subtotal)
-
-      sendEmail({
-        to: recipientEmail,
-        subject: `Confirmación de tu pedido #${orderId.slice(-8).toUpperCase()} — Harry's Boutique`,
-        react: OrderConfirmation({
-          orderId: orderId.slice(-8).toUpperCase(),
-          customerName: recipientName,
-          orderUrl: getOrderTrackingUrl(orderWithDetails),
-          items: orderWithDetails.items.map((item) => ({
-            name: item.name,
-            price: Number(item.price),
-            quantity: item.quantity,
-            size: item.size,
-            image: item.image || undefined,
-          })),
-          subtotal,
-          shippingFee,
-          total,
-          address: JSON.stringify(orderWithDetails.addressSnapshot),
-        }),
-      }).catch((err) => {
-        console.error('[Webhook] Failed to send confirmation email:', err)
+    if (orderWithDetails) {
+      await Promise.all([
+        sendOrderConfirmationEmail(orderWithDetails),
+        sendNewOrderAlert(orderWithDetails),
+      ]).catch((err) => {
+        console.error('[Webhook] Failed to send order emails:', err)
       })
     }
 

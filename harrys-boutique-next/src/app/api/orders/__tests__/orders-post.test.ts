@@ -9,6 +9,8 @@ const {
   getRateLimitState,
   getPricingSettings,
   isCashOnDeliveryEnabled,
+  getBankTransferDetails,
+  sendEmail,
   releaseExpiredStockReservations,
   reserveCouponForOrder,
 } = vi.hoisted(() => ({
@@ -16,6 +18,8 @@ const {
   getRateLimitState: vi.fn(),
   getPricingSettings: vi.fn(),
   isCashOnDeliveryEnabled: vi.fn(),
+  getBankTransferDetails: vi.fn(),
+  sendEmail: vi.fn(),
   releaseExpiredStockReservations: vi.fn(),
   reserveCouponForOrder: vi.fn(),
   prisma: {
@@ -37,7 +41,12 @@ vi.mock('@/lib/rate-limiter', () => ({
   getRateLimitState,
   getClientIp: () => '203.0.113.7',
 }))
-vi.mock('@/lib/commerce-settings', () => ({ getPricingSettings, isCashOnDeliveryEnabled }))
+vi.mock('@/lib/commerce-settings', () => ({
+  getPricingSettings,
+  isCashOnDeliveryEnabled,
+  getBankTransferDetails,
+}))
+vi.mock('@/lib/email', () => ({ sendEmail }))
 vi.mock('@/lib/order-lifecycle', () => ({
   releaseExpiredStockReservations,
   reserveCouponForOrder,
@@ -82,7 +91,7 @@ const session = {
   user: { id: 'user-1', email: 'cliente@example.com', name: 'Cliente', role: 'USER' },
 }
 
-function request(paymentMethod: 'mercadopago' | 'COD') {
+function request(paymentMethod: 'mercadopago' | 'COD' | 'transfer') {
   return new NextRequest(`${SITE_URL}/api/orders`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: SITE_URL },
@@ -99,12 +108,17 @@ describe('POST /api/orders', () => {
     vi.resetAllMocks()
     vi.stubEnv('NEXT_PUBLIC_FRONTEND_URL', SITE_URL)
     vi.stubEnv('NEXTAUTH_SECRET', 'test-secret-with-at-least-32-characters')
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'test-token')
+    vi.stubEnv('MERCADOPAGO_WEBHOOK_SECRET', 'test-secret')
+    vi.stubEnv('CONTACT_EMAIL', 'tienda@example.com')
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     auth.mockResolvedValue(null)
     getRateLimitState.mockResolvedValue({ allowed: true, remaining: 9, resetAt: Date.now() + 1000 })
     getPricingSettings.mockResolvedValue({ shippingFee: 3990, freeShippingThreshold: 50000 })
     isCashOnDeliveryEnabled.mockResolvedValue(true)
+    getBankTransferDetails.mockResolvedValue(null)
+    sendEmail.mockResolvedValue({ success: true })
     releaseExpiredStockReservations.mockResolvedValue(undefined)
     prisma.product.findMany.mockResolvedValue([product])
     prisma.$transaction.mockImplementation(async (fn: (client: typeof tx) => unknown) => fn(tx))
@@ -142,6 +156,57 @@ describe('POST /api/orders', () => {
     const cookie = res.cookies.get(GUEST_ORDER_COOKIE)
     expect(cookie?.httpOnly).toBe(true)
     expect(parseGuestOrderCookie(cookie?.value)).toEqual([ORDER_ID])
+  })
+
+  it('rejects MercadoPago before reserving stock when it is not configured', async () => {
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', '')
+
+    const res = await POST(request('mercadopago'))
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ code: 'MERCADOPAGO_DISABLED' })
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('lets guests pay by transfer and emails the bank details and the store', async () => {
+    getBankTransferDetails.mockResolvedValue('Banco de prueba, cuenta 123')
+
+    const res = await POST(request('transfer'))
+
+    expect(res.status).toBe(201)
+    expect(tx.order.create.mock.calls[0][0]).toMatchObject({
+      data: {
+        paymentMethod: 'transfer',
+        paymentProvider: 'bank_transfer',
+        paymentStatus: 'PENDING',
+        stockReservationExpiresAt: null,
+      },
+    })
+    expect(res.cookies.get(GUEST_ORDER_COOKIE)).toBeDefined()
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ana.invitada@example.com',
+        subject: expect.stringContaining('Datos para pagar'),
+      }),
+    )
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'tienda@example.com' }))
+  })
+
+  it('rejects transfers when the store has not enabled them', async () => {
+    const res = await POST(request('transfer'))
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ code: 'TRANSFER_DISABLED' })
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('keeps the order when the emails fail', async () => {
+    getBankTransferDetails.mockResolvedValue('Banco de prueba, cuenta 123')
+    sendEmail.mockRejectedValue(new Error('resend down'))
+
+    const res = await POST(request('transfer'))
+
+    expect(res.status).toBe(201)
   })
 
   it('requires an account for cash on delivery', async () => {

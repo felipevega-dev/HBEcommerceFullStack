@@ -11,7 +11,13 @@ import {
 
 type SettingsMap = Record<string, string>
 
-const GROUP_ORDER: StoreSettingGroup[] = ['store', 'shipping', 'contact', 'integrations']
+const GROUP_ORDER: StoreSettingGroup[] = [
+  'store',
+  'shipping',
+  'payments',
+  'contact',
+  'integrations',
+]
 
 function SettingField({
   definition,

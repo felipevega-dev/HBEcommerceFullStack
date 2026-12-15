@@ -30,6 +30,8 @@ export interface OrderConfirmationProps {
   total: number
   address: string
   orderUrl?: string
+  /** Bank details; present only while the order waits for a transfer. */
+  transferDetails?: string
 }
 
 export default function OrderConfirmation({
@@ -41,6 +43,7 @@ export default function OrderConfirmation({
   total,
   address,
   orderUrl,
+  transferDetails,
 }: OrderConfirmationProps) {
   const formatPrice = (amount: number) =>
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount)
@@ -62,10 +65,14 @@ export default function OrderConfirmation({
               ¡Gracias por tu compra, {customerName}!
             </Heading>
             <Text style={textStyle}>
-              Tu pedido fue confirmado y está siendo procesado. A continuación encuentras el resumen
-              de tu compra.
+              {transferDetails
+                ? `Recibimos tu pedido. Transfiere ${formatPrice(total)} con los datos de abajo y escribe el número de pedido en el comentario. Lo prepararemos cuando confirmemos el pago.`
+                : 'Tu pedido fue confirmado y está siendo procesado. A continuación encuentras el resumen de tu compra.'}
             </Text>
             <Text style={orderIdStyle}>Número de pedido: #{orderId}</Text>
+            {transferDetails && (
+              <Text style={{ ...textStyle, whiteSpace: 'pre-line' }}>{transferDetails}</Text>
+            )}
             {orderUrl && (
               <Button href={orderUrl} style={buttonStyle}>
                 Ver mi pedido

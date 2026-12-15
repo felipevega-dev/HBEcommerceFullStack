@@ -17,8 +17,14 @@ import {
   resolveCheckoutItems,
   validateCouponForSubtotal,
 } from '@/lib/checkout'
-import { getPricingSettings, isCashOnDeliveryEnabled } from '@/lib/commerce-settings'
+import {
+  getBankTransferDetails,
+  getPricingSettings,
+  isCashOnDeliveryEnabled,
+} from '@/lib/commerce-settings'
 import { GUEST_ORDER_COOKIE, appendGuestOrder, guestOrderCookieOptions } from '@/lib/guest-orders'
+import { sendNewOrderAlert, sendOrderConfirmationEmail } from '@/lib/order-emails'
+import { isMercadoPagoConfigured } from '@/lib/payment-methods'
 import { getClientIp } from '@/lib/rate-limiter'
 import {
   getStockReservationExpiresAt,
@@ -27,6 +33,12 @@ import {
 } from '@/lib/order-lifecycle'
 import { resolveProductPurchaseChannel } from '@/lib/mercado-libre'
 import { checkoutAddressSchema } from '@/lib/validations/checkout-address'
+
+const PAYMENT_PROVIDERS = {
+  mercadopago: 'mercadopago',
+  transfer: 'bank_transfer',
+  COD: 'cash_on_delivery',
+} as const
 
 const orderItemSchema = z.object({
   productId: z.string().uuid(),
@@ -41,7 +53,7 @@ const orderItemSchema = z.object({
 const createOrderSchema = z.object({
   items: z.array(orderItemSchema).min(1),
   address: checkoutAddressSchema,
-  paymentMethod: z.enum(['COD', 'mercadopago']),
+  paymentMethod: z.enum(['COD', 'mercadopago', 'transfer']),
   couponCode: z.string().optional(),
 })
 
@@ -138,6 +150,29 @@ export async function POST(req: NextRequest) {
 
     const { items, address, paymentMethod, couponCode } = data!
 
+    if (paymentMethod === 'mercadopago' && !isMercadoPagoConfigured()) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'MERCADOPAGO_DISABLED',
+          message: 'El pago con MercadoPago no está disponible por ahora.',
+        },
+        { status: 400 },
+      )
+    }
+
+    const transferDetails = paymentMethod === 'transfer' ? await getBankTransferDetails() : null
+    if (paymentMethod === 'transfer' && !transferDetails) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'TRANSFER_DISABLED',
+          message: 'El pago por transferencia no está disponible por ahora.',
+        },
+        { status: 400 },
+      )
+    }
+
     if (paymentMethod === 'COD') {
       if (!viewer) {
         return NextResponse.json(
@@ -145,7 +180,7 @@ export async function POST(req: NextRequest) {
             success: false,
             code: 'COD_REQUIRES_ACCOUNT',
             message:
-              'El pago contra entrega requiere una cuenta. Inicia sesión o paga con MercadoPago.',
+              'El pago contra entrega requiere una cuenta. Inicia sesión o elige otro medio de pago.',
           },
           { status: 403 },
         )
@@ -280,7 +315,7 @@ export async function POST(req: NextRequest) {
           addressSnapshot: address,
           paymentMethod,
           paymentStatus: 'PENDING',
-          paymentProvider: paymentMethod === 'mercadopago' ? 'mercadopago' : 'cash_on_delivery',
+          paymentProvider: PAYMENT_PROVIDERS[paymentMethod],
           stockReservedAt: now,
           stockReservationExpiresAt,
           couponCode: appliedCouponCode,
@@ -310,12 +345,22 @@ export async function POST(req: NextRequest) {
         })
       }
 
-      if (paymentMethod === 'COD' && viewer) {
+      if (paymentMethod !== 'mercadopago' && viewer) {
         await tx.cart.deleteMany({ where: { userId: viewer.id } })
       }
 
       return createdOrder
     })
+
+    // MercadoPago orders are announced by the webhook, once they are paid.
+    if (paymentMethod !== 'mercadopago') {
+      await Promise.all([
+        sendOrderConfirmationEmail(order, { transferDetails }),
+        sendNewOrderAlert(order),
+      ]).catch((emailError) => {
+        console.error('[Orders POST] Failed to send order emails:', emailError)
+      })
+    }
 
     const response = NextResponse.json({ success: true, order, guest: !viewer }, { status: 201 })
 

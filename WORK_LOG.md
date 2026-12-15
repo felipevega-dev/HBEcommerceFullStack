@@ -1571,3 +1571,28 @@ build` compila y solo falla al prerenderizar la Home por `P2022` mientras
   producción, mergear esta rama a `main` y configurar las variables de
   Mercado Libre cuando estén. Sin credenciales de Mercado Libre la
   sincronización queda inactiva y el checkout como invitado funciona igual.
+
+## 2026-12-15 - Recibir pedidos sin Mercado Pago ni Blue Express
+
+- Rama usada: `feature/order-readiness` (sale de
+  `feature/security-perf-blueexpress-prep`).
+- Cambios realizados:
+  - Nuevo medio de pago `transfer`. Se activa en `/admin/settings` > Pagos con
+    `bank_transfer_enabled` y `bank_transfer_details`; apagado por defecto. Los
+    datos se muestran en `/orders/[id]` y en el email mientras el pago está
+    pendiente, y `GET /api/settings` (público) no los expone.
+  - Mercado Pago solo se ofrece con `MERCADOPAGO_ACCESS_TOKEN` y
+    `MERCADOPAGO_WEBHOOK_SECRET` definidos. Antes, sin token, se creaba el
+    pedido y se reservaba stock antes de fallar.
+  - Los pedidos por transferencia y contra entrega ahora envían email al
+    cliente. Todo pedido confirmado avisa a `CONTACT_EMAIL`.
+  - El email de confirmación muestra la dirección legible en vez de JSON.
+  - Peso y medidas del paquete en crear/editar producto.
+- Validaciones: `npm run check` (444 tests), `npm run build`, las 22
+  migraciones y el seed sobre un Postgres 16 vacío, y compra de invitado por
+  transferencia en navegador hasta marcarla pagada en el admin.
+- Pendientes (manuales): la base de `.env` no resuelve en DNS y
+  `harrysboutique.vercel.app/api/health` responde 503; restaurar o recrear el
+  proyecto de Supabase, aplicar migraciones y recién entonces mergear.
+- Riesgos: las transferencias reservan stock sin vencimiento; si no pagan, hay
+  que cancelar el pedido en el admin para liberarlo.

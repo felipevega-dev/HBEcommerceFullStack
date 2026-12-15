@@ -17,7 +17,7 @@ import {
   type CheckoutAddressField,
 } from '@/lib/validations/checkout-address'
 import { AddressForm } from './address-form'
-import { Check, Loader2, Lock, RotateCcw, Truck } from 'lucide-react'
+import { Check, Landmark, Loader2, Lock, RotateCcw, Truck } from 'lucide-react'
 
 interface Address {
   id: string
@@ -61,17 +61,34 @@ export interface CheckoutViewer {
   name: string
 }
 
+type PaymentMethod = 'cod' | 'mercadopago' | 'transfer'
+
+const ORDER_PAYMENT_METHODS = {
+  cod: 'COD',
+  mercadopago: 'mercadopago',
+  transfer: 'transfer',
+} as const
+
 export function CheckoutPageClient({
   pricingSettings = DEFAULT_PRICING_SETTINGS,
   viewer = null,
   codEnabled = true,
+  transferEnabled = false,
+  mercadoPagoEnabled = true,
 }: {
   pricingSettings?: PricingSettings
   viewer?: CheckoutViewer | null
   codEnabled?: boolean
+  transferEnabled?: boolean
+  mercadoPagoEnabled?: boolean
 }) {
   const isGuest = viewer === null
   const codAvailable = codEnabled && !isGuest
+  const availableMethods: PaymentMethod[] = [
+    ...(mercadoPagoEnabled ? (['mercadopago'] as const) : []),
+    ...(transferEnabled ? (['transfer'] as const) : []),
+    ...(codAvailable ? (['cod'] as const) : []),
+  ]
   const userEmail = viewer?.email ?? ''
   const { items, getTotal, clearCart } = useCartStore()
   const router = useRouter()
@@ -79,7 +96,7 @@ export function CheckoutPageClient({
   const paymentStatus = searchParams.get('payment')
 
   const [loading, setLoading] = useState(false)
-  const [method, setMethod] = useState<'cod' | 'mercadopago'>('mercadopago')
+  const [method, setMethod] = useState<PaymentMethod | null>(availableMethods[0] ?? null)
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [showNewAddressForm, setShowNewAddressForm] = useState(isGuest)
@@ -110,7 +127,7 @@ export function CheckoutPageClient({
         // Only restore if less than 24 hours old
         if (hoursSince < 24 && data.formData && !selectedAddressId) {
           setFormData(data.formData)
-          setMethod(data.method === 'cod' && codAvailable ? 'cod' : 'mercadopago')
+          if (availableMethods.includes(data.method)) setMethod(data.method)
           toast.info('Recuperamos tu progreso anterior', { autoClose: 2000 })
         } else if (hoursSince >= 24) {
           localStorage.removeItem('checkout-progress')
@@ -119,7 +136,7 @@ export function CheckoutPageClient({
         localStorage.removeItem('checkout-progress')
       }
     }
-  }, [selectedAddressId, codAvailable])
+  }, [selectedAddressId, mercadoPagoEnabled, transferEnabled, codAvailable])
 
   // Auto-save to localStorage
   useEffect(() => {
@@ -262,6 +279,10 @@ export function CheckoutPageClient({
       toast.error('Tu carrito está vacío')
       return
     }
+    if (!method) {
+      toast.error('No hay medios de pago disponibles por ahora.')
+      return
+    }
     if (!validate()) return
 
     setLoading(true)
@@ -308,7 +329,7 @@ export function CheckoutPageClient({
             image: i.image,
           })),
           address: formData,
-          paymentMethod: method === 'cod' && codAvailable ? 'COD' : 'mercadopago',
+          paymentMethod: ORDER_PAYMENT_METHODS[method],
         }),
       })
       const orderData = await orderRes.json()
@@ -325,11 +346,15 @@ export function CheckoutPageClient({
 
       const orderId: string = orderData.order.id
 
-      // Step 2a: COD — done
-      if (method === 'cod' && codAvailable) {
+      // Step 2a: transfer and COD — the order page shows what comes next
+      if (method !== 'mercadopago') {
         clearCart()
         localStorage.removeItem('checkout-progress') // Clear saved progress
-        toast.success('¡Pedido realizado! Te contactaremos para coordinar la entrega.')
+        toast.success(
+          method === 'transfer'
+            ? '¡Pedido recibido! Transfiere con los datos que verás a continuación.'
+            : '¡Pedido realizado! Te contactaremos para coordinar la entrega.',
+        )
         router.push(`/orders/${orderId}`)
         return
       }
@@ -640,35 +665,82 @@ export function CheckoutPageClient({
               Método de pago
             </h3>
             <div className="space-y-2" role="radiogroup" aria-labelledby="checkout-payment-method">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={method === 'mercadopago'}
-                onClick={() => setMethod('mercadopago')}
-                className={`w-full p-4 border rounded-xl flex items-center gap-3 transition-all text-left ${
-                  method === 'mercadopago'
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-light)]'
-                    : 'border-[var(--color-border)] hover:border-[var(--color-accent)] bg-[var(--color-surface)]'
-                }`}
-              >
-                <div className="w-8 h-8 rounded-full bg-[#009ee3] flex items-center justify-center flex-shrink-0">
-                  <span className="text-white text-xs font-bold">MP</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-[var(--color-text-primary)]">
-                    MercadoPago
-                  </p>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    Tarjeta, transferencia o efectivo
-                  </p>
-                </div>
-                {method === 'mercadopago' && (
-                  <Check
-                    aria-hidden="true"
-                    className="ml-auto h-4 w-4 text-[var(--color-accent)]"
-                  />
-                )}
-              </button>
+              {availableMethods.length === 0 && (
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  No hay medios de pago disponibles por ahora.{' '}
+                  <Link href="/contact" className="font-semibold underline underline-offset-4">
+                    Contáctanos
+                  </Link>{' '}
+                  para coordinar tu compra.
+                </p>
+              )}
+
+              {mercadoPagoEnabled && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={method === 'mercadopago'}
+                  onClick={() => setMethod('mercadopago')}
+                  className={`w-full p-4 border rounded-xl flex items-center gap-3 transition-all text-left ${
+                    method === 'mercadopago'
+                      ? 'border-[var(--color-accent)] bg-[var(--color-accent-light)]'
+                      : 'border-[var(--color-border)] hover:border-[var(--color-accent)] bg-[var(--color-surface)]'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#009ee3] flex items-center justify-center flex-shrink-0">
+                    <span className="text-white text-xs font-bold">MP</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                      MercadoPago
+                    </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Tarjeta, transferencia o efectivo
+                    </p>
+                  </div>
+                  {method === 'mercadopago' && (
+                    <Check
+                      aria-hidden="true"
+                      className="ml-auto h-4 w-4 text-[var(--color-accent)]"
+                    />
+                  )}
+                </button>
+              )}
+
+              {transferEnabled && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={method === 'transfer'}
+                  onClick={() => setMethod('transfer')}
+                  className={`w-full p-4 border rounded-xl flex items-center gap-3 transition-all text-left ${
+                    method === 'transfer'
+                      ? 'border-[var(--color-accent)] bg-[var(--color-accent-light)]'
+                      : 'border-[var(--color-border)] hover:border-[var(--color-accent)] bg-[var(--color-surface)]'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center flex-shrink-0">
+                    <Landmark
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[var(--color-text-secondary)]"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                      Transferencia bancaria
+                    </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Recibes los datos al confirmar el pedido
+                    </p>
+                  </div>
+                  {method === 'transfer' && (
+                    <Check
+                      aria-hidden="true"
+                      className="ml-auto h-4 w-4 text-[var(--color-accent)]"
+                    />
+                  )}
+                </button>
+              )}
 
               {codAvailable ? (
                 <button
@@ -730,7 +802,7 @@ export function CheckoutPageClient({
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading || items.length === 0}
+            disabled={loading || items.length === 0 || !method}
             className="w-full py-3.5 bg-[var(--color-primary)] text-white rounded-xl font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
@@ -761,7 +833,11 @@ export function CheckoutPageClient({
               />
               {method === 'mercadopago'
                 ? 'El pago se completa en MercadoPago. No guardamos los datos de tu tarjeta.'
-                : 'Pagas al recibir tu pedido. Te contactaremos para coordinar la entrega.'}
+                : method === 'transfer'
+                  ? 'Te mostraremos los datos bancarios al confirmar. Preparamos el pedido cuando recibimos el pago.'
+                  : method === 'cod'
+                    ? 'Pagas al recibir tu pedido. Te contactaremos para coordinar la entrega.'
+                    : 'Escríbenos para coordinar tu compra.'}
             </li>
             {pricingSettings.freeShippingThreshold > 0 && (
               <li className="flex items-start gap-2.5">

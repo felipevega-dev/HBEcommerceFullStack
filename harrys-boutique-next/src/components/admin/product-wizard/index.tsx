@@ -231,6 +231,10 @@ export default function ProductWizard({ productId, initialData, categories }: Pr
       bestSeller: data.bestSeller,
       active: data.active,
       stock: data.stock,
+      weightGrams: data.weightGrams ?? null,
+      lengthCm: data.lengthCm ?? null,
+      widthCm: data.widthCm ?? null,
+      heightCm: data.heightCm ?? null,
     }
 
     // Only include originalPrice if there's a discount and it's a valid number

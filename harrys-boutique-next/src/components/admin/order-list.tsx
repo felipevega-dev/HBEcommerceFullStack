@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify'
+import { getPaymentMethodLabel } from '@/lib/payment-methods'
 import type { OrderStatus, PaymentStatus } from '@prisma/client'
 import { BrandIcon } from '@/components/ui/brand-icon'
 
@@ -546,7 +547,9 @@ export function AdminOrderList({ orders, total, page, limit, stats }: Props) {
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <div className="rounded-lg bg-white p-3 text-sm">
                       <p className="mb-2 font-medium">Pago</p>
-                      <p className="text-gray-600">Método: {order.paymentMethod}</p>
+                      <p className="text-gray-600">
+                        Método: {getPaymentMethodLabel(order.paymentMethod)}
+                      </p>
                       <p className="text-gray-600">
                         Estado: {PAYMENT_STATUS_LABELS[order.paymentStatus]}
                       </p>

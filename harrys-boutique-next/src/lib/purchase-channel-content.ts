@@ -60,7 +60,7 @@ export function getPurchaseChannelHelp(pricing: PricingSettings): PurchaseChanne
       description:
         "Los productos sin publicación de Mercado Libre se compran en el carrito de Harry's o se coordinan directamente con nuestro Atelier.",
       highlights: [
-        'Pago directo procesado mediante MercadoPago',
+        'Elige el medio de pago al finalizar la compra',
         getDirectShippingSummary(pricing),
         `Cambios y ayuda en ${PUBLIC_CONTACT_EMAIL}`,
       ],
@@ -81,7 +81,7 @@ export function getFaqSections(pricing: PricingSettings): FaqSection[] {
         },
         {
           q: '¿Qué medios de pago están disponibles?',
-          a: 'En Mercado Libre se muestran los medios habilitados por la plataforma. En la compra directa, el pago se procesa mediante MercadoPago con las opciones disponibles al finalizar la compra.',
+          a: 'En Mercado Libre se muestran los medios habilitados por la plataforma. En la compra directa, verás los medios disponibles al finalizar la compra.',
         },
         {
           q: '¿Puedo modificar o cancelar mi pedido?',

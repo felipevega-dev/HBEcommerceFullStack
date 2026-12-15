@@ -54,6 +54,12 @@ export interface ProductData {
   // Step 6: Final Options
   /** Stock quantity (0 or positive integer) */
   stock: number
+  /** Packed weight in grams, used to quote shipping (optional) */
+  weightGrams?: number | null
+  /** Packed dimensions in centimeters, used to quote shipping (optional) */
+  lengthCm?: number | null
+  widthCm?: number | null
+  heightCm?: number | null
   /** Whether to show as best seller */
   bestSeller: boolean
   /** Whether product is active and visible in store */

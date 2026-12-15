@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import type { OrderStatus, PaymentStatus } from '@prisma/client'
 import { OrderStoryTracker } from '@/components/store/order-story-tracker'
+import { getPaymentMethodLabel } from '@/lib/payment-methods'
 import { getBlueExpressTrackingUrl, isBlueExpressCourier } from '@/lib/shipping/blue-express'
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -126,7 +127,7 @@ export function OrdersList({
 
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-[var(--color-text-muted)]">
-                      {order.paymentMethod}
+                      {getPaymentMethodLabel(order.paymentMethod)}
                     </span>
                     <span className="text-sm text-[var(--color-text-muted)]">
                       {PAYMENT_STATUS_LABELS[order.paymentStatus]}

@@ -1,6 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import { DEFAULT_PRICING_SETTINGS, type PricingSettings } from '@/lib/checkout'
-import { STORE_SETTING_DEFINITIONS, getDefaultSettingsMap } from '@/lib/store-settings'
+import {
+  BANK_TRANSFER_DETAILS_KEY,
+  STORE_SETTING_DEFINITIONS,
+  getDefaultSettingsMap,
+} from '@/lib/store-settings'
 
 function toPositiveNumber(value: string | undefined, fallback: number) {
   if (value == null || value.trim() === '') return fallback
@@ -44,6 +48,22 @@ export async function isCashOnDeliveryEnabled() {
   } catch (error) {
     console.warn('[CommerceSettings] Could not read cash_on_delivery_enabled', error)
     return true
+  }
+}
+
+/** Bank details shown to the buyer, or null when the store does not accept transfers. */
+export async function getBankTransferDetails() {
+  try {
+    const settings = await prisma.settings.findMany({
+      where: { key: { in: ['bank_transfer_enabled', BANK_TRANSFER_DETAILS_KEY] } },
+      select: { key: true, value: true },
+    })
+    const map = Object.fromEntries(settings.map((setting) => [setting.key, setting.value]))
+    const details = map[BANK_TRANSFER_DETAILS_KEY]?.trim()
+    return map.bank_transfer_enabled === 'true' && details ? details : null
+  } catch (error) {
+    console.warn('[CommerceSettings] Could not read bank transfer settings', error)
+    return null
   }
 }
 

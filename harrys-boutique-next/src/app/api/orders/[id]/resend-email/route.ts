@@ -3,20 +3,14 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { handleApiError, protectMutation, requireAdminAuth, validateBody } from '@/lib/api-utils'
 import { sendEmail } from '@/lib/email'
-import { getOrderTrackingUrl } from '@/lib/guest-orders'
-import OrderConfirmation from '@/lib/email/templates/order-confirmation'
+import { getBankTransferDetails } from '@/lib/commerce-settings'
+import { sendOrderConfirmationEmail } from '@/lib/order-emails'
 import OrderStatusUpdate from '@/lib/email/templates/order-status-update'
 import { getSiteUrl } from '@/lib/site'
 
 const resendSchema = z.object({
   type: z.enum(['confirmation', 'status']).default('confirmation'),
 })
-
-function formatAddress(value: unknown) {
-  const address = value as Record<string, string> | null
-  if (!address) return 'Dirección no disponible'
-  return [address.street, address.city, address.region, address.country].filter(Boolean).join(', ')
-}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdminAuth()
@@ -69,33 +63,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }),
       })
     } else {
-      const total = Number(order.amount)
-      const subtotal = order.items.reduce(
-        (sum, item) => sum + Number(item.price) * item.quantity,
-        0,
-      )
-      const discountAmount = Number(order.discountAmount ?? 0)
-      const shippingFee = Math.max(0, total + discountAmount - subtotal)
+      const awaitingTransfer =
+        order.paymentMethod === 'transfer' &&
+        order.paymentStatus === 'PENDING' &&
+        order.status !== 'CANCELLED'
 
-      await sendEmail({
-        to: recipientEmail,
-        subject: `Confirmación de tu pedido #${id}`,
-        react: OrderConfirmation({
-          orderId: id,
-          customerName: recipientName,
-          items: order.items.map((item) => ({
-            name: item.name,
-            price: Number(item.price),
-            quantity: item.quantity,
-            size: item.size,
-            image: item.image,
-          })),
-          subtotal,
-          shippingFee,
-          total,
-          address: formatAddress(order.addressSnapshot),
-          orderUrl: getOrderTrackingUrl(order),
-        }),
+      await sendOrderConfirmationEmail(order, {
+        transferDetails: awaitingTransfer ? await getBankTransferDetails() : null,
       })
     }
 

@@ -5,9 +5,11 @@ import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
+import { getBankTransferDetails } from '@/lib/commerce-settings'
 import { serialize } from '@/lib/serialize'
 import { GUEST_ORDER_COOKIE, hasGuestOrderAccess, verifyGuestOrderToken } from '@/lib/guest-orders'
 import { OrdersList, type OrderWithItems } from '@/components/store/orders-list'
+import { TransferInstructions } from '@/components/store/transfer-instructions'
 import { PaymentFeedback } from '@/components/store/payment-feedback'
 
 export const metadata: Metadata = {
@@ -53,6 +55,11 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
 
   const serialized = serialize(order) as unknown as OrderWithItems
   const shortId = order.id.slice(-8).toUpperCase()
+  const awaitingTransfer =
+    order.paymentMethod === 'transfer' &&
+    order.paymentStatus === 'PENDING' &&
+    order.status !== 'CANCELLED'
+  const transferDetails = awaitingTransfer ? await getBankTransferDetails() : null
   const linkClass =
     'font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline'
 
@@ -68,6 +75,13 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
       <Suspense>
         <PaymentFeedback />
       </Suspense>
+      {transferDetails && (
+        <TransferInstructions
+          details={transferDetails}
+          orderNumber={shortId}
+          amount={Number(order.amount)}
+        />
+      )}
       <OrdersList orders={[serialized]} defaultExpandedId={order.id} />
       <div className="mt-8 flex flex-wrap gap-6 text-sm">
         {viewer ? (
