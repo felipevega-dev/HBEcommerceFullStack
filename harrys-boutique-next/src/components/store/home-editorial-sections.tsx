@@ -14,6 +14,7 @@ function HomeProductCard({ product }: { product: HomeProduct }) {
         slug: product.href.replace(/^\/product\//, ''),
         name: product.name,
         price: product.price,
+        stock: product.stock,
         images: product.image ? [product.image] : [],
         isNew: product.isNew,
         mercadoLibreUrl: product.mercadoLibreUrl,
@@ -170,7 +171,7 @@ export function HomeEditorialSections({ content }: { content: HomeContent }) {
           link="Ver todos los productos"
           href="/tienda"
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
           {content.products.map((product) => (
             <HomeProductCard key={product.id} product={product} />
           ))}
@@ -185,7 +186,7 @@ export function HomeEditorialSections({ content }: { content: HomeContent }) {
             link={`Ver colecci\u00F3n`}
             href={`/tienda?category=${encodeURIComponent(block.title)}`}
           />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {block.products.map((product) => (
               <HomeProductCard key={product.id} product={product} />
             ))}
@@ -248,15 +249,16 @@ export function HomeEditorialSections({ content }: { content: HomeContent }) {
 
       <section className="grid overflow-hidden rounded-[2rem] bg-[var(--color-panel)] lg:grid-cols-[0.62fr_0.78fr_1fr]">
         <div className="flex flex-col justify-center px-8 py-12 sm:px-12 lg:px-10">
-          <p className="ui-eyebrow">{`VIS\u00CDTANOS`}</p>
-          <h2 className="ui-display mt-4 text-4xl leading-none">
-            Encuentra a Harry&apos;s Boutique
-          </h2>
+          <p className="ui-eyebrow">{`DESDE ARICA`}</p>
+          <h2 className="ui-display mt-4 text-4xl leading-none">Hacemos envíos a todo Chile</h2>
           <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-            {`La ubicaci\u00F3n, horarios y referencias se publicar\u00E1n desde informaci\u00F3n verificada.`}
+            ¿Buscas otra talla, un color distinto o un nombre bordado? Cuéntanos qué necesitas.
           </p>
-          <Link href="/contact" className="ui-button ui-button-secondary mt-7 w-fit rounded-full">
-            {`Consultar ubicaci\u00F3n`} <EditorialArrow />
+          <Link
+            href="/contact?asunto=Personalizaci%C3%B3n"
+            className="ui-button ui-button-secondary mt-7 w-fit rounded-full"
+          >
+            Pedir algo a medida <EditorialArrow />
           </Link>
         </div>
         <div className="relative min-h-[260px] overflow-hidden">

@@ -7,7 +7,7 @@ import {
 } from '@/lib/mercado-libre'
 
 const STORE_NAME = "Harry's Boutique"
-const INSTAGRAM_URL = 'https://www.instagram.com/harrysboutique.CL'
+const INSTAGRAM_URL = 'https://www.instagram.com/harrysboutique.cl/'
 
 export function stringifyJsonLd(data: unknown) {
   return JSON.stringify(data).replace(/</g, '\\u003c')

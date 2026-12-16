@@ -12,12 +12,15 @@ interface WishlistProduct {
   id: string
   name: string
   price: number
+  stock?: number
   images: string[]
   ratingAverage: number
   ratingCount: number
   mercadoLibreUrl?: string | null
   mercadoLibreItemId?: string | null
   mercadoLibreStatus?: MercadoLibreListingStatus
+  mercadoLibreAvailable?: boolean | null
+  mercadoLibreSyncedAt?: string | null
 }
 
 export interface WishlistWithProduct {
@@ -60,8 +63,11 @@ export function WishlistPageClient({ wishlist: initial }: { wishlist: WishlistWi
               <Link href="/tienda" className="ui-button ui-button-primary">
                 Explorar tienda
               </Link>
-              <Link href="/experiencias#atelier" className="ui-button ui-button-secondary">
-                Conocer el Atelier
+              <Link
+                href="/contact?asunto=Personalizaci%C3%B3n"
+                className="ui-button ui-button-secondary"
+              >
+                Pedir algo a medida
               </Link>
             </div>
           </div>
@@ -103,7 +109,7 @@ export function WishlistPageClient({ wishlist: initial }: { wishlist: WishlistWi
                     Ver producto
                   </Link>
                   <Link
-                    href="/experiencias#atelier"
+                    href="/contact?asunto=Personalizaci%C3%B3n"
                     className="rounded-full border border-[var(--color-stitch-line)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--color-gold)]"
                   >
                     Consultar personalización

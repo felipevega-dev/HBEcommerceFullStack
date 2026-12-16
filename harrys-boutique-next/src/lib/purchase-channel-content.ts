@@ -1,6 +1,5 @@
 import type { PricingSettings } from '@/lib/checkout'
 
-export const PUBLIC_CONTACT_EMAIL = 'contacto@harrysboutique.cl'
 export const MERCADO_LIBRE_HELP_URL = 'https://www.mercadolibre.cl/ayuda'
 
 export type PurchaseHelpChannel = 'mercadolibre' | 'direct'
@@ -62,7 +61,7 @@ export function getPurchaseChannelHelp(pricing: PricingSettings): PurchaseChanne
       highlights: [
         'Elige el medio de pago al finalizar la compra',
         getDirectShippingSummary(pricing),
-        `Cambios y ayuda en ${PUBLIC_CONTACT_EMAIL}`,
+        'Cambios y ayuda desde la página de contacto',
       ],
     },
   ]
@@ -111,7 +110,7 @@ export function getFaqSections(pricing: PricingSettings): FaqSection[] {
       items: [
         {
           q: '¿Cómo solicito una devolución?',
-          a: 'Para una compra de Mercado Libre, inicia la gestión desde el detalle de la compra. Para una compra directa estándar, escríbenos a contacto@harrysboutique.cl dentro de los 10 días siguientes a la recepción y conserva el producto sin uso.',
+          a: 'Para una compra de Mercado Libre, inicia la gestión desde el detalle de la compra. Para una compra directa estándar, escríbenos desde la página de contacto dentro de los 10 días siguientes a la recepción y conserva el producto sin uso.',
         },
         {
           q: '¿Qué ocurre si el producto directo presenta una falla?',

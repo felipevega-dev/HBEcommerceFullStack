@@ -6,9 +6,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ButtonWithFeedback } from '@/components/ui/button-with-feedback'
+import type { PricingSettings } from '@/lib/checkout'
+import { FreeShippingProgress } from './free-shipping-progress'
 
-export function CartDrawer() {
+export function CartDrawer({ pricing }: { pricing: PricingSettings }) {
   const { items, isOpen, closeDrawer, removeItem, updateQuantity, getTotal } = useCartStore()
   const router = useRouter()
   const total = getTotal()
@@ -62,7 +63,9 @@ export function CartDrawer() {
           >
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-[var(--color-border)]">
-              <h2 className="font-semibold text-lg">Carrito ({items.length})</h2>
+              <h2 className="font-semibold text-lg">
+                Carrito ({items.reduce((sum, item) => sum + item.quantity, 0)})
+              </h2>
               <button
                 onClick={closeDrawer}
                 aria-label="Cerrar carrito"
@@ -111,12 +114,7 @@ export function CartDrawer() {
                 </div>
               ) : (
                 <>
-                  <div className="rounded-lg border border-[var(--color-stitch-line)] bg-[var(--color-panel-soft)] p-3">
-                    <p className="text-xs leading-5 text-[var(--color-text-secondary)]">
-                      Compra directa Harry&apos;s. El despacho y el total final se confirman antes
-                      de pagar.
-                    </p>
-                  </div>
+                  <FreeShippingProgress subtotal={total} pricing={pricing} />
 
                   {/* Items */}
                   {items.map((item) => (
@@ -144,47 +142,43 @@ export function CartDrawer() {
                           ${(item.price * item.quantity).toLocaleString('es-CL')}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
-                          <ButtonWithFeedback
-                            onClick={async () => {
-                              await new Promise((resolve) => setTimeout(resolve, 200))
+                          <button
+                            type="button"
+                            onClick={() =>
                               updateQuantity(
                                 item.productId,
                                 item.size,
                                 item.color,
                                 item.quantity - 1,
                               )
-                            }}
-                            variant="outline"
-                            size="sm"
-                            className="!w-6 !h-6 !p-0 !text-sm !min-w-0"
-                            showFeedback={false}
+                            }
+                            aria-label={`Quitar una unidad de ${item.name}`}
+                            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--color-stitch-line)] hover:bg-[var(--color-panel-soft)]"
                           >
                             −
-                          </ButtonWithFeedback>
+                          </button>
                           <span className="text-sm w-4 text-center">{item.quantity}</span>
-                          <ButtonWithFeedback
-                            onClick={async () => {
-                              await new Promise((resolve) => setTimeout(resolve, 200))
+                          <button
+                            type="button"
+                            onClick={() =>
                               updateQuantity(
                                 item.productId,
                                 item.size,
                                 item.color,
                                 item.quantity + 1,
                               )
-                            }}
-                            variant="outline"
-                            size="sm"
-                            className="!w-6 !h-6 !p-0 !text-sm !min-w-0"
-                            showFeedback={false}
+                            }
+                            aria-label={`Agregar una unidad de ${item.name}`}
+                            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--color-stitch-line)] hover:bg-[var(--color-panel-soft)]"
                           >
                             +
-                          </ButtonWithFeedback>
+                          </button>
                         </div>
                       </div>
                       <button
                         onClick={() => removeItem(item.productId, item.size, item.color)}
                         aria-label={`Eliminar ${item.name}`}
-                        className="self-start p-1 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-error)]"
+                        className="grid h-9 w-9 shrink-0 place-items-center self-start text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-error)]"
                       >
                         <svg
                           className="w-4 h-4"

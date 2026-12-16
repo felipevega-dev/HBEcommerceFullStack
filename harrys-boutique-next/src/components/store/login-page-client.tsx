@@ -21,10 +21,26 @@ const passwordRules = [
   { label: 'Un número', test: (value: string) => /\d/.test(value) },
 ]
 
-export function LoginPageClient() {
+const LOGIN_ERRORS: Record<string, string> = {
+  google_existing:
+    'Ya tienes una cuenta con ese correo. Ingresa con tu contraseña o recupérala si la olvidaste.',
+  google_staff: 'Las cuentas del equipo ingresan con correo y contraseña.',
+  google_email: 'Google no confirmó tu correo. Prueba con otra cuenta o usa tu contraseña.',
+}
+
+/** Only same-site paths: a full URL here would let a crafted link send customers elsewhere. */
+function getSafeCallbackUrl(value: string | null) {
+  return value && /^\/(?![/\\])/.test(value) ? value : '/'
+}
+
+export function LoginPageClient({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get('callbackUrl') ?? '/'
+  const callbackUrl = getSafeCallbackUrl(searchParams.get('callbackUrl'))
+  const errorCode = searchParams.get('error')
+  const loginError = errorCode
+    ? (LOGIN_ERRORS[errorCode] ?? 'No pudimos iniciar tu sesión. Intenta de nuevo.')
+    : null
   const isCheckoutFlow = callbackUrl.includes('checkout') || callbackUrl.includes('cart')
 
   const [mode, setMode] = useState<Mode>('login')
@@ -203,6 +219,56 @@ export function LoginPageClient() {
               </button>
             ))}
           </div>
+
+          {loginError && (
+            <p
+              role="alert"
+              className="mb-5 rounded-lg border border-[var(--color-error)]/30 bg-[var(--color-panel-soft)] p-3 text-sm text-[var(--color-error)]"
+            >
+              {loginError}
+            </p>
+          )}
+
+          {googleEnabled && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setRedirecting(true)
+                  signIn('google', { redirectTo: callbackUrl }).catch(() => {
+                    setRedirecting(false)
+                    toast.error('No pudimos conectar con Google. Intenta de nuevo.')
+                  })
+                }}
+                disabled={loading || redirecting}
+                className="ui-button ui-button-secondary w-full justify-center gap-3"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+                  <path
+                    fill="#4285F4"
+                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z"
+                  />
+                </svg>
+                Continuar con Google
+              </button>
+              <div className="my-5 flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                <span className="h-px flex-1 bg-[var(--color-stitch-line)]" />o con tu correo
+                <span className="h-px flex-1 bg-[var(--color-stitch-line)]" />
+              </div>
+            </>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import ContactForm from '@/components/store/contact-form'
 import { BrandIcon } from '@/components/ui/brand-icon'
+import { getStorePublicInfo } from '@/lib/store-contact'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
 export const metadata: Metadata = {
   title: "Contacto — Harry's Boutique",
@@ -9,30 +12,31 @@ export const metadata: Metadata = {
     'Escríbenos para resolver tus dudas sobre tallas, productos, personalización y envíos.',
 }
 
-const contactItems = [
-  {
-    label: 'Email',
-    value: 'contacto@harrysboutique.cl',
-    href: 'mailto:contacto@harrysboutique.cl',
-    icon: 'message' as const,
-  },
-  {
-    label: 'Teléfono',
-    value: '+56 58 2265 4321',
-    href: 'tel:+565822654321',
-    icon: 'phone' as const,
-  },
-  {
-    label: 'Instagram',
-    value: '@harrysboutique.cl',
-    href: 'https://www.instagram.com/harrysboutique.cl/',
-    icon: 'camera' as const,
-  },
-]
+export default async function ContactPage() {
+  const info = await getStorePublicInfo()
+  const contactItems = [
+    info.whatsapp && {
+      label: 'WhatsApp',
+      value: `+${info.whatsapp}`,
+      href: buildWhatsAppUrl(info.whatsapp),
+      icon: 'phone' as const,
+    },
+    info.email && {
+      label: 'Email',
+      value: info.email,
+      href: `mailto:${info.email}`,
+      icon: 'message' as const,
+    },
+    info.instagramUrl && {
+      label: 'Instagram',
+      value: info.instagramHandle ?? 'Instagram',
+      href: info.instagramUrl,
+      icon: 'camera' as const,
+    },
+  ].filter((item) => !!item)
 
-export default function ContactPage() {
   return (
-    <main>
+    <div>
       <section className="ui-container py-10 sm:py-16 lg:py-20">
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <div className="ui-card p-6 sm:p-9">
@@ -43,7 +47,9 @@ export default function ContactPage() {
                 Completa el formulario y revisaremos tu mensaje lo antes posible.
               </p>
             </div>
-            <ContactForm />
+            <Suspense>
+              <ContactForm />
+            </Suspense>
           </div>
 
           <div className="flex flex-col gap-5">
@@ -87,10 +93,22 @@ export default function ContactPage() {
                   <BrandIcon name="location" className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="font-medium text-[var(--color-text-primary)]">Arica, Chile</h3>
+                  <h3 className="font-medium text-[var(--color-text-primary)]">
+                    {info.address ?? 'Chile'}
+                  </h3>
                   <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">
                     Envíos a todo Chile. Respondemos de lunes a viernes, de 9:00 a 18:00.
                   </p>
+                  {info.mapsUrl && (
+                    <a
+                      href={info.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-block text-sm font-semibold underline underline-offset-4"
+                    >
+                      Ver en el mapa
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -105,6 +123,6 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   )
 }

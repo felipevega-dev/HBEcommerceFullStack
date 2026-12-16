@@ -19,6 +19,9 @@
 - Blue Express prep: apply migration `20261213200000_add_shipping_blue_express_fields` before deploying so orders persist `shippingFee` and products support weight/dimensions.
 - Payments without MercadoPago: enable bank transfer and fill in the account details in `/admin/settings`. MercadoPago appears at checkout once `MERCADOPAGO_ACCESS_TOKEN` and `MERCADOPAGO_WEBHOOK_SECRET` are set.
 - Set `CONTACT_EMAIL` to receive an alert for every new order.
+- Google login: apply migration `20261216120000_add_user_google_id` **before** deploying, create an OAuth client with redirect URI `https://<domain>/api/auth/callback/google`, then set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` and redeploy. Without them the button stays hidden.
+- In `/admin/settings`, set a mailbox that exists as contact email, the WhatsApp number and the size guide. The WhatsApp button and the size guide stay hidden while empty.
+- Google Analytics: `NEXT_PUBLIC_GA_ID` is read at build time, so redeploy after setting it.
 
 ## Release Gate
 

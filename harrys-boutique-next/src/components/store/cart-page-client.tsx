@@ -11,6 +11,7 @@ import {
 import { trackAnalyticsEvent } from '@/lib/analytics'
 import { BrandIcon } from '@/components/ui/brand-icon'
 import { EditorialPanel } from './editorial'
+import { FreeShippingProgress } from './free-shipping-progress'
 
 export function CartPageClient({
   pricingSettings = DEFAULT_PRICING_SETTINGS,
@@ -40,8 +41,11 @@ export function CartPageClient({
               <Link href="/tienda" className="ui-button ui-button-primary">
                 Explorar tienda
               </Link>
-              <Link href="/experiencias#atelier" className="ui-button ui-button-secondary">
-                Conocer el Atelier
+              <Link
+                href="/contact?asunto=Personalizaci%C3%B3n"
+                className="ui-button ui-button-secondary"
+              >
+                Pedir algo a medida
               </Link>
             </div>
           </div>
@@ -136,7 +140,7 @@ export function CartPageClient({
               <button
                 onClick={() => removeItem(item.productId, item.size, item.color)}
                 className="group p-2 hover:bg-red-50 rounded-full transition-colors"
-                title="Eliminar producto"
+                aria-label={`Eliminar ${item.name}`}
               >
                 <svg
                   className="w-5 h-5 opacity-60 group-hover:opacity-100 group-hover:text-red-500"
@@ -175,6 +179,8 @@ export function CartPageClient({
               <span>${total.toLocaleString('es-CL')}</span>
             </div>
           </div>
+
+          <FreeShippingProgress subtotal={subtotal} pricing={pricingSettings} />
 
           <div className="flex flex-col gap-3">
             <Link href="/tienda" className="ui-button ui-button-secondary w-full">

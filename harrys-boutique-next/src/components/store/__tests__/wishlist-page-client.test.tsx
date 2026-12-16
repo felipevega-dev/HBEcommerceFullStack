@@ -16,9 +16,9 @@ describe('WishlistPageClient', () => {
 
     expect(screen.getByRole('heading', { name: /tus favoritos están listos/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Explorar tienda' })).toHaveAttribute('href', '/tienda')
-    expect(screen.getByRole('link', { name: 'Conocer el Atelier' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Pedir algo a medida' })).toHaveAttribute(
       'href',
-      '/experiencias#atelier',
+      '/contact?asunto=Personalizaci%C3%B3n',
     )
   })
 
@@ -49,7 +49,7 @@ describe('WishlistPageClient', () => {
     )
     expect(screen.getByRole('link', { name: 'Consultar personalización' })).toHaveAttribute(
       'href',
-      '/experiencias#atelier',
+      '/contact?asunto=Personalizaci%C3%B3n',
     )
     expect(
       screen.getByRole('button', { name: 'Eliminar Polerón artesanal de favoritos' }),

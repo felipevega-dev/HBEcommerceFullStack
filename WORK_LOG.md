@@ -1,5 +1,22 @@
 # WORK_LOG.md
 
+## 2026-12-16 - Experiencia de compra, login con Google y reintento de pago
+
+- Rama usada: `feature/store-experience` (desde `origin/main`). Sin publicar.
+- Cambios realizados:
+  - Ficha de producto: compra antes que la descripción, barra fija en móvil, aviso junto a la talla, costo de envío, guía de tallas con recomendador y WhatsApp.
+  - Catálogo: los agotados se marcan y quedan al final; 24 productos por página.
+  - Contacto, WhatsApp, Instagram y guía de tallas se editan en `/admin/settings`. Se quitaron el teléfono, el Telegram y el newsletter que no funcionaban.
+  - Error de hidratación de la portada: Vercel la regenera como `/index`.
+  - Login con Google (opcional). No se vincula a cuentas con contraseña ni a cuentas del equipo.
+  - Mercado Pago: una tarjeta rechazada ya no cancela el pedido; el stock se libera al vencer la reserva.
+  - CSP compatible con Google Analytics; `callbackUrl` del login solo acepta rutas propias; `nosotros.JPG` de 14 MB a 165 KB.
+- Validaciones: type-check, Prettier, 456 tests, build y recorrido en navegador con Postgres 16 desechable.
+- Pendientes:
+  - Aplicar `20261216120000_add_user_google_id` en producción antes de desplegar.
+  - `harrysboutique.cl` no existe en DNS: el correo público no recibe mensajes.
+  - Alertas de `npm audit` que requieren cambios mayores (zod 4, mercadopago 3, herramientas de Prisma y Sentry).
+
 ## 2026-12-13 - Fase 2 Blue Express: dimensiones en API de productos, cotizador y seguimiento en pedidos
 
 - Rama usada: `feature/security-perf-blueexpress-prep`.

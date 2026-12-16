@@ -1,12 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useCartStore } from '@/store/cart-store'
 import { toast } from 'react-toastify'
-import { colorToHex } from '@/lib/utils'
+import { colorToHex, formatPrice } from '@/lib/utils'
 import { ButtonWithFeedback } from '@/components/ui/button-with-feedback'
 import { BrandIcon } from '@/components/ui/brand-icon'
 import { trackAnalyticsEvent } from '@/lib/analytics'
@@ -17,7 +15,12 @@ import {
   type MercadoLibreListingStatus,
 } from '@/lib/mercado-libre'
 import { MercadoLibreLink } from './mercado-libre-link'
+import type { PricingSettings } from '@/lib/checkout'
+import type { SizeGuideRow } from '@/lib/size-guide'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
 import { EditorialArrow } from './editorial'
+import { SizeGuideDialog } from './size-guide-dialog'
+import { WhatsAppIcon } from './whatsapp-button'
 
 interface Product {
   id: string
@@ -54,15 +57,25 @@ const stripEmoji = (text: string) =>
 export function ProductInfo({
   product,
   categoryName,
+  pricing,
+  sizeGuide = [],
+  whatsapp = null,
+  productUrl,
 }: {
   product: Product
   categoryName?: string
+  pricing?: PricingSettings
+  sizeGuide?: SizeGuideRow[]
+  whatsapp?: string | null
+  productUrl?: string
 }) {
-  const router = useRouter()
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedColor, setSelectedColor] = useState(product.colors[0] ?? '')
   const [quantity, setQuantity] = useState(1)
-  const [showModal, setShowModal] = useState(false)
+  const [sizeError, setSizeError] = useState(false)
+  const [buyButtonVisible, setBuyButtonVisible] = useState(true)
+  const sizesRef = useRef<HTMLDivElement>(null)
+  const buyRef = useRef<HTMLDivElement>(null)
   const addItem = useCartStore((s) => s.addItem)
   const mercadoLibreListing = resolveMercadoLibreListing(product)
   const mercadoLibrePurchasable =
@@ -77,10 +90,22 @@ export function ProductInfo({
         (variant) => variant.size === selectedSize && variant.color === (selectedColor ?? ''),
       )
     : null
-  const selectedStock = hasVariantStock ? (selectedVariant?.stock ?? 0) : (product.stock ?? 0)
+  const totalStock = hasVariantStock
+    ? activeVariants.reduce((sum, variant) => sum + variant.stock, 0)
+    : (product.stock ?? 0)
+  // Until a size is chosen there is no variant, so show the stock of the whole product.
+  const selectedStock = hasVariantStock && selectedSize ? (selectedVariant?.stock ?? 0) : totalStock
+  const hasStockForSize = (size: string) =>
+    hasVariantStock
+      ? activeVariants.some(
+          (variant) =>
+            variant.size === size && variant.color === (selectedColor ?? '') && variant.stock > 0,
+        )
+      : totalStock > 0
   const price = product.price
   const description = stripEmoji(product.description)
-    .replace(/\s{2,}/g, ' ')
+    .replace(/[^\S\n]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
 
   useEffect(() => {
@@ -102,9 +127,32 @@ export function ProductInfo({
     product.name,
   ])
 
+  useEffect(() => {
+    const target = buyRef.current
+    if (!target || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) =>
+      setBuyButtonVisible(entry.isIntersecting),
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+
+  const selectSize = (size: string) => {
+    setSelectedSize(size)
+    setSizeError(false)
+    setQuantity(1)
+    trackAnalyticsEvent('select_item_variant', {
+      item_id: product.id,
+      item_name: product.name,
+      size,
+      color: selectedColor,
+    })
+  }
+
   const handleAddToCart = async () => {
-    if (!selectedSize) {
-      toast.warning('Por favor selecciona una talla')
+    if (sizes.length > 0 && !selectedSize) {
+      setSizeError(true)
+      sizesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       throw new Error('No size selected')
     }
 
@@ -112,9 +160,6 @@ export function ProductInfo({
       toast.warning('No hay stock suficiente para esta talla/color')
       throw new Error('Insufficient stock')
     }
-
-    // Simulate async operation
-    await new Promise((resolve) => setTimeout(resolve, 500))
 
     addItem({
       productId: product.id,
@@ -125,9 +170,14 @@ export function ProductInfo({
       color: selectedColor,
       image: product.images[0] ?? '',
     })
-
-    setShowModal(true)
   }
+
+  const whatsappUrl =
+    whatsapp &&
+    buildWhatsAppUrl(
+      whatsapp,
+      `Hola, tengo una consulta sobre ${product.name}${productUrl ? `: ${productUrl}` : ''}`,
+    )
 
   return (
     <div className="flex-1 space-y-6">
@@ -144,7 +194,7 @@ export function ProductInfo({
               <li>/</li>
               <li>
                 <Link
-                  href="/tienda"
+                  href={`/tienda?category=${encodeURIComponent(categoryName)}`}
                   className="hover:text-[var(--color-text-primary)] transition-colors"
                 >
                   {categoryName}
@@ -166,23 +216,26 @@ export function ProductInfo({
       <div>
         <p className="ui-eyebrow">{categoryName ?? 'Colección'}</p>
         <h1 className="ui-display mt-3 text-3xl leading-none sm:text-4xl">{product.name}</h1>
-        <div className="flex items-center gap-2 mt-2">
-          <div className="flex">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <svg
-                key={star}
-                className={`w-4 h-4 ${star <= Math.round(product.ratingAverage) ? 'text-[var(--color-gold)]' : 'text-[var(--color-border)]'}`}
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-            ))}
+        {product.ratingCount > 0 && (
+          <div className="flex items-center gap-2 mt-2">
+            <div className="flex" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <svg
+                  key={star}
+                  className={`w-4 h-4 ${star <= Math.round(product.ratingAverage) ? 'text-[var(--color-gold)]' : 'text-[var(--color-border)]'}`}
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              ))}
+            </div>
+            <span className="text-sm text-[var(--color-text-muted)]">
+              {product.ratingAverage.toLocaleString('es-CL', { maximumFractionDigits: 1 })} de 5 (
+              {product.ratingCount} {product.ratingCount === 1 ? 'valoración' : 'valoraciones'})
+            </span>
           </div>
-          <span className="text-sm text-[var(--color-text-muted)]">
-            ({product.ratingCount} valoraciones)
-          </span>
-        </div>
+        )}
       </div>
 
       {/* Price */}
@@ -225,33 +278,6 @@ export function ProductInfo({
         </div>
       )}
 
-      <p className="leading-relaxed text-[var(--color-text-secondary)]">{description}</p>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-[1.25rem] border border-[var(--color-stitch-line)] bg-[var(--color-panel)] px-5 py-4">
-          <p className="ui-eyebrow">Guía de talla</p>
-          <p className="ui-display mt-1.5 text-xl leading-none">Fit Lab</p>
-          <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
-            Si dudas entre tallas, mide cuello, pecho y largo. Elige la talla que deje movimiento c
-            {'\u00F3'}modo antes que un calce apretado.
-          </p>
-        </div>
-        <div className="rounded-[1.25rem] border border-[var(--color-stitch-line)] bg-[var(--color-panel)] px-5 py-4">
-          <p className="ui-eyebrow">Personalizaci{'\u00F3'}n</p>
-          <p className="ui-display mt-1.5 text-xl leading-none">Harry&apos;s Atelier</p>
-          <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
-            Para un nombre bordado, un conjunto coordinado o un regalo especial, revisa el Atelier.
-          </p>
-          <Link
-            href="/experiencias#atelier"
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-gold-dark)] hover:text-[var(--color-ink)]"
-          >
-            Ver el Atelier
-            <EditorialArrow className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-
       {/* Colors */}
       {!mercadoLibreListing && product.colors.length > 0 && (
         <div>
@@ -269,6 +295,8 @@ export function ProductInfo({
                   key={color}
                   onClick={() => {
                     setSelectedColor(color)
+                    setSelectedSize('')
+                    setQuantity(1)
                     trackAnalyticsEvent('select_item_variant', {
                       item_id: product.id,
                       item_name: product.name,
@@ -276,8 +304,11 @@ export function ProductInfo({
                     })
                   }}
                   disabled={!colorHasStock}
+                  type="button"
                   title={color}
-                  className={`w-8 h-8 rounded-full border-2 transition-all disabled:cursor-not-allowed disabled:opacity-40 ${selectedColor === color ? 'border-[var(--color-gold)] scale-110' : 'border-[var(--color-stitch-line)] hover:border-[var(--color-dashed)]'}`}
+                  aria-label={`Color ${color}`}
+                  aria-pressed={selectedColor === color}
+                  className={`h-10 w-10 rounded-full border-2 transition-all disabled:cursor-not-allowed disabled:opacity-40 ${selectedColor === color ? 'border-[var(--color-gold)] scale-110' : 'border-[var(--color-stitch-line)] hover:border-[var(--color-dashed)]'}`}
                   style={{ backgroundColor: colorToHex(color) }}
                 />
               )
@@ -288,33 +319,27 @@ export function ProductInfo({
 
       {/* Sizes */}
       {!mercadoLibreListing && sizes.length > 0 && (
-        <div>
-          <p className="text-sm font-medium mb-3">Selecciona una talla</p>
+        <div ref={sizesRef}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-sm font-medium">Selecciona una talla</p>
+            {sizeGuide.length > 0 && (
+              <SizeGuideDialog
+                rows={sizeGuide}
+                availableSizes={sizes.filter(hasStockForSize)}
+                onSelect={selectSize}
+              />
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
             {sizes.map((size) => {
-              const sizeHasStock =
-                !hasVariantStock ||
-                activeVariants.some(
-                  (variant) =>
-                    variant.size === size &&
-                    variant.color === (selectedColor ?? '') &&
-                    variant.stock > 0,
-                )
+              const sizeHasStock = hasStockForSize(size)
 
               return (
                 <button
                   key={size}
                   type="button"
                   aria-pressed={selectedSize === size}
-                  onClick={() => {
-                    setSelectedSize(size)
-                    trackAnalyticsEvent('select_item_variant', {
-                      item_id: product.id,
-                      item_name: product.name,
-                      size,
-                      color: selectedColor,
-                    })
-                  }}
+                  onClick={() => selectSize(size)}
                   disabled={!sizeHasStock}
                   className={`min-h-11 min-w-11 px-4 py-2 rounded-lg border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${selectedSize === size ? 'border-[var(--color-gold)] bg-[var(--color-gold)] text-white' : 'border-[var(--color-stitch-line)] hover:border-[var(--color-dashed)]'}`}
                 >
@@ -323,11 +348,16 @@ export function ProductInfo({
               )
             })}
           </div>
+          {sizeError && (
+            <p role="alert" className="mt-2 text-sm font-medium text-[var(--color-error)]">
+              Elige una talla para continuar.
+            </p>
+          )}
         </div>
       )}
 
       {/* Quantity */}
-      {!mercadoLibreListing && (
+      {!mercadoLibreListing && totalStock > 0 && (
         <div>
           <p className="text-sm font-medium mb-3">Cantidad</p>
           <div className="flex items-center gap-3">
@@ -402,30 +432,66 @@ export function ProductInfo({
       )}
 
       {/* Add to cart */}
-      {!mercadoLibreListing &&
-        (selectedStock === 0 ? (
-          <button
-            disabled
-            className="ui-button ui-button-secondary w-full cursor-not-allowed opacity-55"
-          >
-            Sin stock
-          </button>
-        ) : (
-          <ButtonWithFeedback
-            onClick={handleAddToCart}
-            variant="primary"
-            size="lg"
-            className="ui-button ui-button-primary w-full"
-          >
-            {mercadoLibreListing ? "Comprar directo en Harry's" : 'Añadir al carrito'}
-          </ButtonWithFeedback>
-        ))}
+      {!mercadoLibreListing && (
+        <div ref={buyRef} className="space-y-3">
+          {selectedStock === 0 ? (
+            <>
+              <button
+                type="button"
+                disabled
+                className="ui-button ui-button-secondary w-full cursor-not-allowed opacity-55"
+              >
+                Agotado
+              </button>
+              {!whatsappUrl && (
+                <Link
+                  href={`/contact?asunto=${encodeURIComponent(`Avísenme cuando vuelva: ${product.name}`)}`}
+                  className="ui-button ui-button-primary w-full"
+                >
+                  Pedir que me avisen
+                </Link>
+              )}
+            </>
+          ) : (
+            <ButtonWithFeedback
+              onClick={handleAddToCart}
+              variant="primary"
+              size="lg"
+              className="ui-button ui-button-primary w-full"
+            >
+              Añadir al carrito
+            </ButtonWithFeedback>
+          )}
+          {pricing && (
+            <p className="flex items-start gap-2 text-sm text-[var(--color-text-secondary)]">
+              <BrandIcon name="shipping" className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {pricing.shippingFee === 0
+                  ? 'Envío gratis a todo Chile.'
+                  : `Envío a todo Chile por ${formatPrice(pricing.shippingFee)}${pricing.freeShippingThreshold > 0 ? `, gratis desde ${formatPrice(pricing.freeShippingThreshold)}` : ''}.`}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {whatsappUrl && (
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ui-button ui-button-secondary w-full justify-center gap-2"
+        >
+          <WhatsAppIcon className="h-5 w-5 text-[#128c4b]" />
+          Consultar por WhatsApp
+        </a>
+      )}
 
       {/* Features */}
       <div className="space-y-2 border-t border-[var(--color-stitch-line)] pt-4 text-sm text-[var(--color-text-secondary)]">
         <p className="flex items-center gap-2">
           <BrandIcon name="check" className="h-4 w-4" />
-          Producto 100% original
+          Hecho a mano en Chile
         </p>
         {mercadoLibreListing ? (
           <>
@@ -444,81 +510,46 @@ export function ProductInfo({
             Retracto de 10 días en productos estándar
           </p>
         )}
-        <p className="flex items-center gap-2">
-          <BrandIcon name="check" className="h-4 w-4" />
-          Servicio de asistencia al cliente
-        </p>
-        <p className="flex items-center gap-2">
-          <BrandIcon name="camera" className="h-4 w-4" />
-          Comparte su estilo con la comunidad Harry&apos;s
+      </div>
+
+      <div className="border-t border-[var(--color-stitch-line)] pt-5">
+        <h2 className="font-semibold">Descripción</h2>
+        <p className="mt-2 whitespace-pre-line leading-relaxed text-[var(--color-text-secondary)]">
+          {description}
         </p>
       </div>
 
-      {/* Cart modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div
-            className="p-6 rounded-lg max-w-md w-full"
-            style={{
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border)',
-            }}
-          >
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-medium">¡Producto agregado!</h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-                aria-label="Cerrar"
-              >
-                <BrandIcon name="x" className="h-5 w-5" />
-              </button>
-            </div>
+      <div className="rounded-[1.25rem] border border-[var(--color-stitch-line)] bg-[var(--color-panel)] px-5 py-4">
+        <h2 className="ui-display text-xl leading-none">¿Lo quieres a medida?</h2>
+        <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
+          Podemos revisar un nombre bordado, otra talla o un conjunto coordinado.
+        </p>
+        <Link
+          href="/contact?asunto=Personalizaci%C3%B3n"
+          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-gold-dark)] hover:text-[var(--color-ink)]"
+        >
+          Pedir algo a medida
+          <EditorialArrow className="h-3.5 w-3.5" />
+        </Link>
+      </div>
 
-            <div className="flex items-center gap-4 mb-6">
-              {product.images[0] && (
-                <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
-                  <Image
-                    src={product.images[0]}
-                    alt={product.name}
-                    fill
-                    sizes="80px"
-                    className="object-cover"
-                  />
-                </div>
-              )}
-              <div className="flex-1">
-                <p className="font-medium">{product.name}</p>
-                <p className="text-sm text-[var(--color-text-secondary)]">Talla: {selectedSize}</p>
-                <div className="flex items-center gap-4 mt-2">
-                  <p className="text-sm text-[var(--color-text-secondary)]">Cantidad: {quantity}</p>
-                  <p className="text-sm font-medium">
-                    ${(price * quantity).toLocaleString('es-CL')}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowModal(false)}
-                className="ui-button ui-button-secondary flex-1"
-                style={{ border: '1px solid var(--color-border)' }}
-                autoFocus
-              >
-                Seguir comprando
-              </button>
-              <button
-                onClick={() => {
-                  setShowModal(false)
-                  router.push('/cart')
-                }}
-                className="ui-button ui-button-primary flex-1"
-              >
-                Ver carrito
-              </button>
-            </div>
+      {/* Mobile buy bar, shown once the main button scrolls out of view */}
+      {!mercadoLibreListing && totalStock > 0 && !buyButtonVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-[var(--color-stitch-line)] bg-[var(--color-surface)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[var(--shadow-hover)] lg:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm">{product.name}</p>
+            <p className="text-sm font-semibold">
+              {formatPrice(price)}
+              {selectedSize && ` · Talla ${selectedSize}`}
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => handleAddToCart().catch(() => undefined)}
+            className="ui-button ui-button-primary shrink-0"
+          >
+            {sizes.length > 0 && !selectedSize ? 'Elegir talla' : 'Añadir'}
+          </button>
         </div>
       )}
     </div>

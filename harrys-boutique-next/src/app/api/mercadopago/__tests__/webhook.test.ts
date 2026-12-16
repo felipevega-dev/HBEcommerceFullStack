@@ -268,8 +268,21 @@ describe('POST /api/mercadopago/webhook', () => {
     expect(sendEmail).not.toHaveBeenCalled()
   })
 
-  it('cancels the order and releases stock and coupon when the payment is rejected', async () => {
+  it('keeps the order and its stock when a card is rejected so the buyer can retry', async () => {
     paymentGet.mockResolvedValue({ ...approvedPayment, status: 'rejected' })
+
+    const res = await POST(signedRequest())
+
+    expect(await res.json()).toEqual({ received: true })
+    expect(prisma.order.updateMany).toHaveBeenCalledWith({
+      where: { id: ORDER_ID, payment: false },
+      data: { paymentProvider: 'mercadopago', paymentProviderId: PAYMENT_ID },
+    })
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('cancels the order and releases stock and coupon when the payment is cancelled', async () => {
+    paymentGet.mockResolvedValue({ ...approvedPayment, status: 'cancelled' })
     tx.couponRedemption.findUnique.mockResolvedValue({
       id: 'redemption-1',
       couponId: 'coupon-1',
@@ -287,7 +300,7 @@ describe('POST /api/mercadopago/webhook', () => {
         paymentStatus: 'FAILED',
         paymentProvider: 'mercadopago',
         paymentProviderId: PAYMENT_ID,
-        cancelReason: 'MercadoPago rejected',
+        cancelReason: 'MercadoPago cancelled',
         refundReason: null,
         stockReleasedAt: expect.any(Date),
       }),
@@ -308,7 +321,7 @@ describe('POST /api/mercadopago/webhook', () => {
     })
     expect(tx.couponRedemption.update).toHaveBeenCalledWith({
       where: { orderId: ORDER_ID },
-      data: { releasedAt: expect.any(Date), releaseReason: 'MercadoPago rejected' },
+      data: { releasedAt: expect.any(Date), releaseReason: 'MercadoPago cancelled' },
     })
     expect(tx.coupon.updateMany).toHaveBeenCalledWith({
       where: { id: 'coupon-1', usedCount: { gt: 0 } },
@@ -337,8 +350,8 @@ describe('POST /api/mercadopago/webhook', () => {
     )
   })
 
-  it('does not release stock for a rejection when the order was already paid', async () => {
-    paymentGet.mockResolvedValue({ ...approvedPayment, status: 'rejected' })
+  it('does not release stock for a cancellation when the order was already paid', async () => {
+    paymentGet.mockResolvedValue({ ...approvedPayment, status: 'cancelled' })
     tx.order.findUnique.mockResolvedValue({ ...baseOrder, payment: true })
 
     const res = await POST(signedRequest())
@@ -349,7 +362,7 @@ describe('POST /api/mercadopago/webhook', () => {
   })
 
   it('does not release stock twice when the reservation was already released', async () => {
-    paymentGet.mockResolvedValue({ ...approvedPayment, status: 'rejected' })
+    paymentGet.mockResolvedValue({ ...approvedPayment, status: 'cancelled' })
     tx.order.findUnique.mockResolvedValue({ ...baseOrder, stockReleasedAt: new Date() })
 
     const res = await POST(signedRequest())

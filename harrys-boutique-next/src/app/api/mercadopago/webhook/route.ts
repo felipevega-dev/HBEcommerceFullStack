@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
 
     const paymentProviderId = String(paymentId)
     const paymentStatus = paymentData.status ?? ''
-    const terminalFailureStatuses = new Set(['rejected', 'cancelled'])
+    const terminalFailureStatuses = new Set(['cancelled'])
     const refundStatuses = new Set(['refunded', 'charged_back'])
 
     if (terminalFailureStatuses.has(paymentStatus) || refundStatuses.has(paymentStatus)) {
@@ -151,6 +151,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true, processed: processedFailure })
     }
 
+    // A rejected card is not final: the buyer can retry with another one in the same checkout, so
+    // the order stays pending and its stock is released when the reservation expires.
     if (paymentStatus !== 'approved') {
       await prisma.order.updateMany({
         where: { id: orderId, payment: false },

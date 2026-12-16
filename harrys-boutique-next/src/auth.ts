@@ -1,7 +1,9 @@
 import NextAuth from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
+import Google from 'next-auth/providers/google'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
+import { isGoogleLoginConfigured, resolveGoogleAccount } from '@/lib/auth/google'
 import { z } from 'zod'
 import type { Role } from '@prisma/client'
 
@@ -34,6 +36,7 @@ const loginSchema = z.object({
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
+    ...(isGoogleLoginConfigured() ? [Google] : []),
     Credentials({
       credentials: {
         email: { label: 'Email', type: 'email' },
@@ -62,6 +65,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== 'google') return true
+
+      const result = await resolveGoogleAccount(profile ?? {})
+      if (!result.ok) return `/login?error=${result.reason}`
+
+      // The jwt callback reads these, so the session uses our user and not Google's.
+      user.id = result.user.id
+      user.role = result.user.role
+      user.profileImage = null
+      return true
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id!

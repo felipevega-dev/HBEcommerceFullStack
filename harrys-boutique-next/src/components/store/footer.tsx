@@ -1,7 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import type { StorePublicInfo } from '@/lib/store-contact'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
-export function Footer() {
+export function Footer({ info }: { info: StorePublicInfo }) {
   return (
     <footer className="mt-16 border-t border-[var(--color-stitch-line)] bg-[var(--color-surface)] px-4 py-14 sm:px-8">
       <div className="ui-container">
@@ -22,7 +24,7 @@ export function Footer() {
             </p>
             <div className="flex gap-3">
               <a
-                href="https://instagram.com/harrysboutique"
+                href={info.instagramUrl ?? 'https://www.instagram.com/harrysboutique.cl/'}
                 aria-label="Instagram"
                 target="_blank"
                 rel="noreferrer"
@@ -124,15 +126,39 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Columna 4: Newsletter */}
+          {/* Columna 4: Contacto */}
           <div>
-            <p className="ui-eyebrow mb-3">Newsletter</p>
-            <p className="text-sm text-[var(--color-text-secondary)] mb-3">
-              Suscríbete para recibir novedades y ofertas exclusivas
+            <p className="ui-eyebrow mb-3">Hablemos</p>
+            <p className="mb-3 text-sm text-[var(--color-text-secondary)]">
+              Te ayudamos con tallas, encargos y pedidos.
             </p>
-            <Link href="/contact" className="ui-button ui-button-primary">
-              Suscribirse
-            </Link>
+            <ul className="mb-4 space-y-2 text-sm text-[var(--color-text-secondary)]">
+              {info.email && (
+                <li>
+                  <a
+                    href={`mailto:${info.email}`}
+                    className="break-all transition-colors hover:text-[var(--color-text-primary)]"
+                  >
+                    {info.email}
+                  </a>
+                </li>
+              )}
+              {info.address && <li>{info.address}</li>}
+            </ul>
+            {info.whatsapp ? (
+              <a
+                href={buildWhatsAppUrl(info.whatsapp)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ui-button ui-button-primary"
+              >
+                Escribir por WhatsApp
+              </a>
+            ) : (
+              <Link href="/contact" className="ui-button ui-button-primary">
+                Enviar un mensaje
+              </Link>
+            )}
           </div>
         </div>
 

@@ -172,7 +172,7 @@ export function HomeEditorialHero() {
                 <PawIcon className="h-5 w-5" />
               </span>
             </Link>
-            <Link href="/experiencias#atelier" className="ui-button ui-button-ghost-gold">
+            <Link href="/about" className="ui-button ui-button-ghost-gold">
               <span className="w-full justify-center whitespace-nowrap">
                 Conoce el taller
                 <Arrow />

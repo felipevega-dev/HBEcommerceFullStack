@@ -7,16 +7,18 @@ const scriptSrc =
   process.env.NODE_ENV === 'production'
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+// Google Analytics only loads when a measurement ID is configured.
+const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_GA_ID)
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://ui-avatars.com https://res.cloudinary.com https://images.unsplash.com",
+  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://ui-avatars.com https://res.cloudinary.com https://images.unsplash.com https://*.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  scriptSrc,
-  "connect-src 'self' https://api.mercadopago.com https://graph.facebook.com https://*.upstash.io https://*.upstash.com",
+  `${scriptSrc}${analyticsEnabled ? ' https://www.googletagmanager.com' : ''}`,
+  "connect-src 'self' https://api.mercadopago.com https://graph.facebook.com https://*.upstash.io https://*.upstash.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "worker-src 'self' blob:",
 ].join('; ')
 

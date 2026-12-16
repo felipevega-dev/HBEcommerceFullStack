@@ -6,7 +6,9 @@ import { ProductInfo } from '@/components/store/product-info'
 import { ProductReviews } from '@/components/store/product-reviews'
 import { RelatedProducts } from '@/components/store/related-products'
 import { getProductByIdOrSlug } from '@/lib/catalog'
+import { getPricingSettings } from '@/lib/commerce-settings'
 import { getSiteUrl } from '@/lib/site'
+import { getStorePublicInfo } from '@/lib/store-contact'
 import { getProductStructuredData, stringifyJsonLd } from '@/lib/structured-data'
 
 interface Props {
@@ -80,6 +82,8 @@ export default async function ProductPage({ params }: Props) {
     category: rawProduct.category,
   }
 
+  const [info, pricing] = await Promise.all([getStorePublicInfo(), getPricingSettings()])
+
   const rawReviews = await prisma.review.findMany({
     where: { productId: rawProduct.id, approved: true },
     include: { user: { select: { name: true, profileImage: true } } },
@@ -122,7 +126,14 @@ export default async function ProductPage({ params }: Props) {
       />
       <div className="flex flex-col lg:flex-row gap-12">
         <ProductGallery images={product.images} name={product.name} />
-        <ProductInfo product={product} categoryName={product.category.name} />
+        <ProductInfo
+          product={product}
+          categoryName={product.category.name}
+          pricing={pricing}
+          sizeGuide={info.sizeGuide}
+          whatsapp={info.whatsapp}
+          productUrl={productUrl}
+        />
       </div>
       <ProductReviews
         productId={rawProduct.id}

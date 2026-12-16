@@ -1,15 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-const STORE_CONTENT_PATHS = [
-  '/',
-  '/about',
-  '/faq',
-  '/envios',
-  '/devoluciones',
-  '/contact',
-  '/tienda',
-]
-
 /** Home sections: collections, featured products, Instagram posts and testimonials. */
 export function revalidateHomePage() {
   revalidatePath('/')
@@ -17,7 +7,8 @@ export function revalidateHomePage() {
 
 /** Pages that render store settings such as shipping fees, contact data or the About content. */
 export function revalidateStoreContentPages() {
-  for (const path of STORE_CONTENT_PATHS) revalidatePath(path)
+  // The footer, WhatsApp button and product pages also read settings.
+  revalidatePath('/', 'layout')
 }
 
 export function revalidateCatalogCache() {

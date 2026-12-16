@@ -21,6 +21,7 @@ interface Product {
   name: string
   price: number
   originalPrice?: number
+  stock?: number
   images: string[]
   ratingAverage?: number
   ratingCount?: number
@@ -54,10 +55,17 @@ export function ProductCard({ product }: { product: Product }) {
   const mercadoLibrePurchasable =
     mercadoLibreAvailability !== null && isMercadoLibreListingPurchasable(mercadoLibreAvailability)
 
+  const soldOut = purchaseChannel.type !== 'mercadolibre' && product.stock === 0
+
   return (
     <article className="group flex h-full flex-col gap-2.5 rounded-[1.35rem] border border-transparent p-1.5 transition-all duration-300 hover:border-[var(--color-stitch-line)] hover:bg-[var(--color-surface)]/70 hover:shadow-[var(--shadow-editorial)]">
       <div className="flex-1 space-y-2">
         <div className="relative aspect-[3/4] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] transition-shadow duration-300 group-hover:shadow-[var(--shadow-hover)]">
+          {soldOut && (
+            <span className="absolute bottom-2 left-2 z-10 rounded-full bg-[var(--color-ink)] px-2.5 py-1 text-[11px] font-semibold text-white">
+              Agotado
+            </span>
+          )}
           {product.bestSeller && (
             <span className="absolute left-2 top-2 z-10 rounded-full bg-[var(--color-gold)] px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-white uppercase">
               Más Vendido
@@ -183,9 +191,9 @@ export function ProductCard({ product }: { product: Product }) {
       ) : (
         <Link
           href={href}
-          className="ui-button ui-button-primary ui-button-sm w-full justify-center whitespace-nowrap"
+          className={`ui-button ${soldOut ? 'ui-button-secondary' : 'ui-button-primary'} ui-button-sm w-full justify-center whitespace-nowrap`}
         >
-          Comprar en Harry&apos;s
+          {soldOut ? 'Ver producto' : "Comprar en Harry's"}
         </Link>
       )}
     </article>

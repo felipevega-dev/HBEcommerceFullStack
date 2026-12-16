@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { BrandIcon } from '@/components/ui/brand-icon'
 import { EmptyState } from '@/components/ui/design-system'
 import { ProductCard } from './product-card'
@@ -39,8 +40,10 @@ interface Props {
 export function ProductGrid({ products, currentPage, totalPages }: Props) {
   const searchParams = useSearchParams()
   const [wishlistIds, setWishlistIds] = useState<string[]>([])
+  const { status } = useSession()
 
   useEffect(() => {
+    if (status !== 'authenticated') return
     let cancelled = false
 
     async function loadWishlistIds() {
@@ -67,7 +70,7 @@ export function ProductGrid({ products, currentPage, totalPages }: Props) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [status])
 
   const wishlistSet = useMemo(() => new Set(wishlistIds), [wishlistIds])
   const pagesToRender = useMemo(() => {

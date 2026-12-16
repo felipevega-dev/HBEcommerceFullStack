@@ -133,6 +133,14 @@ describe('ProductCard — tests de ejemplo', () => {
     expect(screen.queryByText('Disponible en Mercado Libre')).not.toBeInTheDocument()
   })
 
+  it('marca como agotado un producto directo sin stock', () => {
+    render(<ProductCard product={{ ...baseProduct, stock: 0 }} />)
+
+    expect(screen.getByText('Agotado')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver producto' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: "Comprar en Harry's" })).not.toBeInTheDocument()
+  })
+
   it('deja de enlazar una publicación pausada y muestra su estado', () => {
     render(
       <ProductCard

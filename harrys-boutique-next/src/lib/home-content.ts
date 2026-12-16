@@ -17,6 +17,7 @@ export type HomeProduct = {
   href: string
   isNew: boolean
   price: number
+  stock: number
   mercadoLibreUrl: string | null
   mercadoLibreItemId: string | null
   mercadoLibreAvailable: boolean | null
@@ -67,6 +68,7 @@ function productToHomeProduct(product: {
   images: string[]
   slug: string
   price: unknown
+  stock: number
   createdAt: Date
   mercadoLibreUrl: string | null
   mercadoLibreItemId: string | null
@@ -80,6 +82,7 @@ function productToHomeProduct(product: {
     href: `/product/${product.slug || product.id}`,
     isNew: Date.now() - product.createdAt.getTime() < 1000 * 60 * 60 * 24 * 30,
     price: Number(product.price),
+    stock: product.stock,
     mercadoLibreUrl: product.mercadoLibreUrl,
     mercadoLibreItemId: product.mercadoLibreItemId,
     mercadoLibreAvailable: product.mercadoLibreAvailable,
@@ -116,6 +119,7 @@ export async function getHomeContent(): Promise<HomeContent> {
               images: true,
               slug: true,
               price: true,
+              stock: true,
               createdAt: true,
               mercadoLibreUrl: true,
               mercadoLibreItemId: true,
@@ -159,6 +163,7 @@ export async function getHomeContent(): Promise<HomeContent> {
                   images: true,
                   slug: true,
                   price: true,
+                  stock: true,
                   createdAt: true,
                   mercadoLibreUrl: true,
                   mercadoLibreItemId: true,
@@ -186,6 +191,7 @@ export async function getHomeContent(): Promise<HomeContent> {
                   images: true,
                   slug: true,
                   price: true,
+                  stock: true,
                   createdAt: true,
                   mercadoLibreUrl: true,
                   mercadoLibreItemId: true,
@@ -217,6 +223,7 @@ export async function getHomeContent(): Promise<HomeContent> {
               images: true,
               slug: true,
               price: true,
+              stock: true,
               createdAt: true,
               mercadoLibreUrl: true,
               mercadoLibreItemId: true,

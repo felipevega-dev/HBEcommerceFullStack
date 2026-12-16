@@ -7,7 +7,7 @@ import {
 } from '@/components/store/purchase-help-layout'
 import { BrandIcon } from '@/components/ui/brand-icon'
 import { getPricingSettings } from '@/lib/commerce-settings'
-import { PUBLIC_CONTACT_EMAIL, getPurchaseChannelHelp } from '@/lib/purchase-channel-content'
+import { getPurchaseChannelHelp } from '@/lib/purchase-channel-content'
 
 export const metadata: Metadata = {
   title: "Cambios y devoluciones — Harry's Boutique",
@@ -21,7 +21,7 @@ export const revalidate = 300
 const directReturnSteps = [
   {
     title: 'Escríbenos',
-    description: `Envía el número de pedido y el motivo a ${PUBLIC_CONTACT_EMAIL}.`,
+    description: 'Envía el número de pedido y el motivo desde la página de contacto.',
   },
   {
     title: 'Recibe las instrucciones',

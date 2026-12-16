@@ -9,7 +9,7 @@ import {
   type CollectionParams,
 } from '@/lib/collection-params'
 
-const COLLECTION_PAGE_SIZE = 12
+const COLLECTION_PAGE_SIZE = 24
 
 export interface CollectionFacet {
   value: string
@@ -98,7 +98,7 @@ const getCachedCollectionListing = unstable_cache(
     const where = buildProductWhere(params)
     const orderBy = buildProductOrderBy(sort)
 
-    const [products, total] = await Promise.all([
+    const [listing, total] = await Promise.all([
       prisma.product.findMany({
         where,
         orderBy,
@@ -110,6 +110,7 @@ const getCachedCollectionListing = unstable_cache(
           name: true,
           price: true,
           originalPrice: true,
+          stock: true,
           images: true,
           ratingAverage: true,
           ratingCount: true,
@@ -126,6 +127,14 @@ const getCachedCollectionListing = unstable_cache(
       prisma.product.count({ where }),
     ])
 
+    // In the default order, what can be bought goes before what is sold out.
+    const isAvailable = (product: (typeof listing)[number]) =>
+      product.stock > 0 || Boolean(product.mercadoLibreUrl)
+    const products =
+      sort === 'latest'
+        ? [...listing.filter(isAvailable), ...listing.filter((product) => !isAvailable(product))]
+        : listing
+
     return {
       page,
       sort,
@@ -137,6 +146,7 @@ const getCachedCollectionListing = unstable_cache(
         name: product.name,
         price: product.price.toNumber(),
         originalPrice: product.originalPrice != null ? product.originalPrice.toNumber() : undefined,
+        stock: product.stock,
         images: product.images,
         ratingAverage: product.ratingAverage,
         ratingCount: product.ratingCount,

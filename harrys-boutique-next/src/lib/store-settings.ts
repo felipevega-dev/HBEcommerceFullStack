@@ -108,7 +108,7 @@ export const STORE_SETTING_DEFINITIONS = [
     key: 'instagram_url',
     label: 'Instagram',
     description: 'URL publica del perfil de Instagram.',
-    defaultValue: 'https://www.instagram.com/harrysboutique.CL',
+    defaultValue: 'https://www.instagram.com/harrysboutique.cl/',
     type: 'url',
     group: 'integrations',
   },
@@ -119,6 +119,15 @@ export const STORE_SETTING_DEFINITIONS = [
     defaultValue: '',
     type: 'url',
     group: 'integrations',
+  },
+  {
+    key: 'size_guide',
+    label: 'Guia de tallas',
+    description:
+      'Una talla por linea, en centimetros: Talla; cuello; pecho; largo. Ejemplo: S; 25-30; 35-42; 28. Vacia, la guia no se muestra.',
+    defaultValue: '',
+    type: 'textarea',
+    group: 'store',
   },
   {
     key: 'cash_on_delivery_enabled',

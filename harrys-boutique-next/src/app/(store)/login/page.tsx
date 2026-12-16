@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { isGoogleLoginConfigured } from '@/lib/auth/google'
 import { LoginPageClient } from '@/components/store/login-page-client'
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function LoginPage() {
     <Suspense
       fallback={<div className="min-h-svh flex items-center justify-center">Cargando...</div>}
     >
-      <LoginPageClient />
+      <LoginPageClient googleEnabled={isGoogleLoginConfigured()} />
     </Suspense>
   )
 }

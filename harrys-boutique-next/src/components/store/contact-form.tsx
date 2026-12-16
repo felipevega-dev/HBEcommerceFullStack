@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { Button, Input, Textarea } from '@/components/ui/design-system'
 
@@ -19,7 +20,10 @@ function isValidEmail(email: string) {
 }
 
 export default function ContactForm() {
-  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [form, setForm] = useState<FormState>({
+    ...EMPTY_FORM,
+    asunto: (useSearchParams().get('asunto') ?? '').slice(0, 120),
+  })
   const [errors, setErrors] = useState<Partial<FormState>>({})
   const [loading, setLoading] = useState(false)
 
