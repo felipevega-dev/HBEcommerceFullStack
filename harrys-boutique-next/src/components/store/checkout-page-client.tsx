@@ -16,7 +16,11 @@ import {
   getFirstInvalidAddressField,
   type CheckoutAddressField,
 } from '@/lib/validations/checkout-address'
+import { trackAnalyticsEvent } from '@/lib/analytics'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
+import { buildWhatsAppOrderMessage } from '@/lib/whatsapp-order'
 import { AddressForm } from './address-form'
+import { WhatsAppOrderSteps } from './whatsapp-order-steps'
 import { Check, Landmark, Loader2, Lock, RotateCcw, Truck } from 'lucide-react'
 
 interface Address {
@@ -75,12 +79,14 @@ export function CheckoutPageClient({
   codEnabled = true,
   transferEnabled = false,
   mercadoPagoEnabled = true,
+  whatsapp = null,
 }: {
   pricingSettings?: PricingSettings
   viewer?: CheckoutViewer | null
   codEnabled?: boolean
   transferEnabled?: boolean
   mercadoPagoEnabled?: boolean
+  whatsapp?: string | null
 }) {
   const isGuest = viewer === null
   const codAvailable = codEnabled && !isGuest
@@ -89,6 +95,8 @@ export function CheckoutPageClient({
     ...(transferEnabled ? (['transfer'] as const) : []),
     ...(codAvailable ? (['cod'] as const) : []),
   ]
+  // Without a way to charge on the site, the order is closed by chat instead of a dead end.
+  const orderByWhatsApp = availableMethods.length === 0 && whatsapp !== null
   const userEmail = viewer?.email ?? ''
   const { items, getTotal, clearCart } = useCartStore()
   const router = useRouter()
@@ -424,7 +432,7 @@ export function CheckoutPageClient({
       <p className="ui-eyebrow">Compra directa</p>
       <h1 className="ui-display mb-8 mt-3 text-3xl sm:text-4xl">Finalizar compra</h1>
 
-      {isGuest && (
+      {isGuest && !orderByWhatsApp && (
         <div className="mb-6 flex flex-col gap-2 rounded-[1.25rem] border border-[var(--color-stitch-line)] bg-[var(--color-panel)] px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[var(--color-text-secondary)]">
             Estás comprando como invitado. Te enviaremos la confirmación y el seguimiento a tu
@@ -442,10 +450,16 @@ export function CheckoutPageClient({
       <form noValidate onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-8">
         {/* Left: Shipping info */}
         <div className="flex-1 space-y-6">
-          <h2 className="text-2xl font-medium text-[var(--color-text-primary)]">Datos de envío</h2>
+          {orderByWhatsApp ? (
+            <WhatsAppOrderSteps />
+          ) : (
+            <h2 className="text-2xl font-medium text-[var(--color-text-primary)]">
+              Datos de envío
+            </h2>
+          )}
 
           {/* Saved addresses */}
-          {savedAddresses.length > 0 && (
+          {!orderByWhatsApp && savedAddresses.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-[var(--color-text-primary)]">
@@ -541,7 +555,7 @@ export function CheckoutPageClient({
           )}
 
           {/* Address form */}
-          {(showNewAddressForm || savedAddresses.length === 0) && (
+          {!orderByWhatsApp && (showNewAddressForm || savedAddresses.length === 0) && (
             <div className="space-y-4">
               {savedAddresses.length > 0 && (
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)]">
@@ -665,7 +679,13 @@ export function CheckoutPageClient({
               Método de pago
             </h3>
             <div className="space-y-2" role="radiogroup" aria-labelledby="checkout-payment-method">
-              {availableMethods.length === 0 && (
+              {orderByWhatsApp && (
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Acordamos contigo el pago y la entrega por WhatsApp.
+                </p>
+              )}
+
+              {availableMethods.length === 0 && !orderByWhatsApp && (
                 <p className="text-sm text-[var(--color-text-secondary)]">
                   No hay medios de pago disponibles por ahora.{' '}
                   <Link href="/contact" className="font-semibold underline underline-offset-4">
@@ -800,25 +820,47 @@ export function CheckoutPageClient({
           </div>
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading || items.length === 0 || !method}
-            className="w-full py-3.5 bg-[var(--color-primary)] text-white rounded-xl font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-                Procesando...
-              </>
-            ) : method === 'mercadopago' ? (
-              'Pagar con MercadoPago'
-            ) : (
-              'Confirmar pedido'
-            )}
-          </button>
+          {orderByWhatsApp && (
+            <a
+              href={buildWhatsAppUrl(whatsapp, buildWhatsAppOrderMessage(items, shippingFee))}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackAnalyticsEvent('start_whatsapp_order', {
+                  item_count: items.length,
+                  value: total,
+                })
+              }
+              className="ui-button ui-button-primary w-full"
+            >
+              Enviar pedido por WhatsApp
+            </a>
+          )}
+          {!orderByWhatsApp && (
+            <button
+              type="submit"
+              disabled={loading || items.length === 0 || !method}
+              className="w-full py-3.5 bg-[var(--color-primary)] text-white rounded-xl font-medium hover:bg-[var(--color-primary-hover)] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  Procesando...
+                </>
+              ) : method === 'mercadopago' ? (
+                'Pagar con MercadoPago'
+              ) : (
+                'Confirmar pedido'
+              )}
+            </button>
+          )}
 
           <p className="text-xs text-center text-[var(--color-text-muted)]">
-            Al confirmar aceptas nuestra{' '}
+            Al confirmar aceptas los{' '}
+            <Link href="/terminos" className="underline hover:text-[var(--color-text-primary)]">
+              términos
+            </Link>{' '}
+            y la{' '}
             <Link href="/devoluciones" className="underline hover:text-[var(--color-text-primary)]">
               política de cambios y devoluciones
             </Link>
@@ -837,7 +879,7 @@ export function CheckoutPageClient({
                   ? 'Te mostraremos los datos bancarios al confirmar. Preparamos el pedido cuando recibimos el pago.'
                   : method === 'cod'
                     ? 'Pagas al recibir tu pedido. Te contactaremos para coordinar la entrega.'
-                    : 'Escríbenos para coordinar tu compra.'}
+                    : 'Tu pedido queda confirmado cuando te respondemos. Tu carrito se mantiene guardado.'}
             </li>
             {pricingSettings.freeShippingThreshold > 0 && (
               <li className="flex items-start gap-2.5">

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { Button, Input, Textarea } from '@/components/ui/design-system'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
 interface FormState {
   nombre: string
@@ -19,13 +20,14 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
-export default function ContactForm() {
+export default function ContactForm({ whatsapp = null }: { whatsapp?: string | null }) {
   const [form, setForm] = useState<FormState>({
     ...EMPTY_FORM,
     asunto: (useSearchParams().get('asunto') ?? '').slice(0, 120),
   })
   const [errors, setErrors] = useState<Partial<FormState>>({})
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   function validate(): boolean {
     const newErrors: Partial<FormState> = {}
@@ -56,6 +58,7 @@ export default function ContactForm() {
     e.preventDefault()
     if (!validate()) return
     setLoading(true)
+    setFailed(false)
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
@@ -65,7 +68,8 @@ export default function ContactForm() {
       const data = await res.json()
 
       if (!res.ok || !data.success) {
-        toast.error(data.message ?? 'No se pudo enviar el mensaje')
+        setFailed(true)
+        if (!whatsapp) toast.error(data.message ?? 'No se pudo enviar el mensaje')
         return
       }
 
@@ -73,7 +77,8 @@ export default function ContactForm() {
       setForm(EMPTY_FORM)
       setErrors({})
     } catch {
-      toast.error('No se pudo enviar el mensaje')
+      setFailed(true)
+      if (!whatsapp) toast.error('No se pudo enviar el mensaje')
     } finally {
       setLoading(false)
     }
@@ -174,6 +179,26 @@ export default function ContactForm() {
       <Button type="submit" disabled={loading} className="w-full" loading={loading}>
         Enviar mensaje
       </Button>
+
+      {failed && whatsapp && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--color-stitch-line)] bg-[var(--color-panel-soft)] p-4 text-sm text-[var(--color-text-secondary)]"
+        >
+          <p>No pudimos enviar tu mensaje. Puedes mandarlo por WhatsApp, ya está escrito.</p>
+          <a
+            href={buildWhatsAppUrl(
+              whatsapp,
+              `Hola, soy ${form.nombre.trim()}. ${form.asunto.trim()}: ${form.mensaje.trim()}`,
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ui-button ui-button-primary mt-3 w-full"
+          >
+            Enviar por WhatsApp
+          </a>
+        </div>
+      )}
     </form>
   )
 }

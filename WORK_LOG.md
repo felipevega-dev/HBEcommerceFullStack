@@ -1,5 +1,18 @@
 # WORK_LOG.md
 
+## 2026-12-16 - Pedido por WhatsApp, páginas legales y carrito
+
+- Rama usada: `feature/whatsapp-order-legal` (desde `feature/store-experience`).
+- Cambios realizados:
+  - Checkout: si no hay medio de pago para el cliente, envía el pedido por WhatsApp con productos, tallas y total. No crea el pedido en el panel ni reserva stock.
+  - Contacto y "Olvidé mi contraseña": si el correo no funciona, lo dicen y ofrecen WhatsApp.
+  - Páginas `/terminos` y `/privacidad`, enlazadas en footer, checkout y login.
+  - Las 346 comunas en el formulario de envío (`src/lib/chile-regions.ts`).
+  - El panel del carrito ya no reaparece abierto al recargar.
+  - Ícono del sitio e imagen al compartir la portada y la tienda.
+- Validaciones: type-check, Prettier, tests, build y recorrido en navegador (móvil y escritorio) con Postgres desechable.
+- Pendientes: `RESEND_API_KEY` no existe en producción, no sale ningún correo; agregar razón social y RUT a los términos.
+
 ## 2026-12-16 - Experiencia de compra, login con Google y reintento de pago
 
 - Rama usada: `feature/store-experience` (desde `origin/main`). Sin publicar.

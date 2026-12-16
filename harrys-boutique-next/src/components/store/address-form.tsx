@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { CHILE_REGIONS } from '@/lib/chile-regions'
 import type { CheckoutAddressField } from '@/lib/validations/checkout-address'
 
 interface AddressFormData {
@@ -27,28 +28,6 @@ interface AddressFormProps {
 }
 
 const COUNTRY = 'Chile'
-
-const CHILE_REGIONS = [
-  { name: 'Arica y Parinacota', cities: ['Arica', 'Putre', 'Camarones'] },
-  { name: 'Tarapacá', cities: ['Iquique', 'Alto Hospicio', 'Pozo Almonte'] },
-  { name: 'Antofagasta', cities: ['Antofagasta', 'Calama', 'Tocopilla'] },
-  { name: 'Atacama', cities: ['Copiapó', 'Caldera', 'Vallenar'] },
-  { name: 'Coquimbo', cities: ['La Serena', 'Coquimbo', 'Ovalle'] },
-  { name: 'Valparaíso', cities: ['Valparaíso', 'Viña del Mar', 'Quilpué', 'Villa Alemana'] },
-  {
-    name: 'Metropolitana de Santiago',
-    cities: ['Santiago', 'Providencia', 'Las Condes', 'Ñuñoa', 'Maipú', 'La Florida'],
-  },
-  { name: "O'Higgins", cities: ['Rancagua', 'San Fernando', 'Rengo'] },
-  { name: 'Maule', cities: ['Talca', 'Curicó', 'Linares'] },
-  { name: 'Ñuble', cities: ['Chillán', 'San Carlos', 'Bulnes'] },
-  { name: 'Biobío', cities: ['Concepción', 'Talcahuano', 'Los Ángeles'] },
-  { name: 'La Araucanía', cities: ['Temuco', 'Villarrica', 'Angol'] },
-  { name: 'Los Ríos', cities: ['Valdivia', 'La Unión', 'Río Bueno'] },
-  { name: 'Los Lagos', cities: ['Puerto Montt', 'Osorno', 'Castro'] },
-  { name: 'Aysén', cities: ['Coyhaique', 'Puerto Aysén', 'Chile Chico'] },
-  { name: 'Magallanes', cities: ['Punta Arenas', 'Puerto Natales', 'Porvenir'] },
-]
 
 /** Saved addresses predate the accented names ("Valparaiso", "O Higgins"); compare loosely. */
 function normalizePlace(value: string) {

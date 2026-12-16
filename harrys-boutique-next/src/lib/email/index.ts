@@ -11,6 +11,10 @@ function getResendClient() {
   return resendClient
 }
 
+export function isEmailConfigured() {
+  return Boolean(process.env.RESEND_API_KEY)
+}
+
 interface SendEmailOptions {
   to: string
   subject: string

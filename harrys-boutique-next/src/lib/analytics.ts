@@ -5,6 +5,7 @@ export const ANALYTICS_EVENTS = [
   'search_catalog',
   'click_mercadolibre',
   'start_direct_checkout',
+  'start_whatsapp_order',
   'complete_direct_purchase',
   'product_without_mercadolibre_listing',
   'invalid_mercadolibre_link',

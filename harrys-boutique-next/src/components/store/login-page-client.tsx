@@ -149,6 +149,10 @@ export function LoginPageClient({ googleEnabled = false }: { googleEnabled?: boo
         body: JSON.stringify({ email: normalizedEmail }),
       })
       const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.message ?? 'No pudimos iniciar la recuperación. Intenta de nuevo.')
+        return
+      }
       toast.success(data.message ?? 'Si existe una cuenta, enviaremos instrucciones por email.')
     } catch {
       toast.error('No pudimos iniciar la recuperación. Intenta de nuevo.')
@@ -393,8 +397,15 @@ export function LoginPageClient({ googleEnabled = false }: { googleEnabled?: boo
               </button>
 
               <p className="text-center text-xs leading-5 text-[var(--color-text-muted)]">
-                Al continuar, aceptas acceder a tu cuenta de Harry&apos;s Boutique para gestionar
-                compras, favoritos y pedidos.
+                Al continuar, aceptas los{' '}
+                <Link href="/terminos" className="underline underline-offset-4">
+                  términos
+                </Link>{' '}
+                y la{' '}
+                <Link href="/privacidad" className="underline underline-offset-4">
+                  política de privacidad
+                </Link>
+                .
               </p>
             </div>
           </form>

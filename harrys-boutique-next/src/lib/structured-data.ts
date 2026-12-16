@@ -23,7 +23,7 @@ export function getStoreStructuredData() {
       '@id': `${siteUrl}/#organization`,
       name: STORE_NAME,
       url: siteUrl,
-      logo: `${siteUrl}/opengraph-image`,
+      logo: `${siteUrl}/opengraph-image.jpg`,
       sameAs: [INSTAGRAM_URL],
     },
     {
@@ -32,7 +32,7 @@ export function getStoreStructuredData() {
       '@id': `${siteUrl}/#store`,
       name: STORE_NAME,
       url: siteUrl,
-      image: `${siteUrl}/opengraph-image`,
+      image: `${siteUrl}/opengraph-image.jpg`,
       priceRange: '$$',
       address: {
         '@type': 'PostalAddress',

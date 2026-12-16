@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import React from 'react'
 import { prisma } from '@/lib/prisma'
-import { sendEmail } from '@/lib/email'
+import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { PasswordResetEmail } from '@/lib/email/templates/password-reset'
 import { createPasswordResetToken, getPasswordResetExpiry } from '@/lib/auth/password-reset'
 import { getSiteUrl } from '@/lib/site'
@@ -24,6 +24,17 @@ export async function POST(req: NextRequest) {
     windowMs: 15 * 60 * 1000,
   })
   if (protectionError) return protectionError
+
+  // Same answer for every address, so it does not reveal which accounts exist.
+  if (!isEmailConfigured()) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Por ahora no podemos enviar correos. Escríbenos por WhatsApp y te ayudamos.',
+      },
+      { status: 503 },
+    )
+  }
 
   try {
     const body = await req.json()

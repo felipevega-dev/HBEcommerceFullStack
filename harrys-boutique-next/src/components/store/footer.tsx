@@ -123,6 +123,22 @@ export function Footer({ info }: { info: StorePublicInfo }) {
                   Contacto
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/terminos"
+                  className="hover:text-[var(--color-text-primary)] transition-colors"
+                >
+                  Términos y condiciones
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacidad"
+                  className="hover:text-[var(--color-text-primary)] transition-colors"
+                >
+                  Privacidad
+                </Link>
+              </li>
             </ul>
           </div>
 

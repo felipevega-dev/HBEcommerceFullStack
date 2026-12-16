@@ -6,11 +6,6 @@ import { getHomeContent } from '@/lib/home-content'
 export const metadata: Metadata = {
   title: "Harry's Boutique | Ropa y accesorios para mascotas",
   description: "Descubre ropa y accesorios de diseño para mascotas en Harry's Boutique.",
-  openGraph: {
-    title: "Harry's Boutique | Ropa y accesorios para mascotas",
-    description: "Descubre ropa y accesorios de diseño para mascotas en Harry's Boutique.",
-    type: 'website',
-  },
 }
 
 // Revalidated on a timer and on demand from the admin (see src/lib/cache.ts).

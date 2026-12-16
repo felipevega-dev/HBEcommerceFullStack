@@ -8,6 +8,7 @@ import {
   isCashOnDeliveryEnabled,
 } from '@/lib/commerce-settings'
 import { isMercadoPagoConfigured } from '@/lib/payment-methods'
+import { getStorePublicInfo } from '@/lib/store-contact'
 
 export const metadata: Metadata = {
   title: "Finalizar compra — Harry's Boutique",
@@ -17,11 +18,12 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function CheckoutPage() {
-  const [session, pricingSettings, codEnabled, transferDetails] = await Promise.all([
+  const [session, pricingSettings, codEnabled, transferDetails, info] = await Promise.all([
     auth(),
     getPricingSettings(),
     isCashOnDeliveryEnabled(),
     getBankTransferDetails(),
+    getStorePublicInfo(),
   ])
 
   const viewer = session?.user ? { email: session.user.email, name: session.user.name } : null
@@ -34,6 +36,7 @@ export default async function CheckoutPage() {
         codEnabled={codEnabled}
         transferEnabled={transferDetails !== null}
         mercadoPagoEnabled={isMercadoPagoConfigured()}
+        whatsapp={info.whatsapp}
       />
     </Suspense>
   )

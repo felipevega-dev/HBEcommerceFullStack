@@ -150,6 +150,15 @@ export const useCartStore = create<CartStore>()(
         }
       },
     }),
-    { name: 'harrys-cart', skipHydration: true },
+    {
+      name: 'harrys-cart',
+      skipHydration: true,
+      // Only the products are kept: a saved open drawer would cover the page on every visit.
+      partialize: ({ items }) => ({ items }),
+      merge: (saved, current) => ({
+        ...current,
+        items: (saved as Partial<CartStore> | undefined)?.items ?? current.items,
+      }),
+    },
   ),
 )

@@ -48,7 +48,7 @@ export default async function ContactPage() {
               </p>
             </div>
             <Suspense>
-              <ContactForm />
+              <ContactForm whatsapp={info.whatsapp} />
             </Suspense>
           </div>
 

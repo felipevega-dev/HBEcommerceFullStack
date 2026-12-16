@@ -65,6 +65,7 @@ export async function generateMetadata({
       url: canonical,
       siteName: "Harry's Boutique",
       type: 'website',
+      images: ['/opengraph-image.jpg'],
     },
     twitter: { card: 'summary_large_image', title, description },
   }
